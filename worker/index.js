@@ -11,6 +11,7 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'GET' && url.pathname.startsWith('/api/dom/')) return domestic(url, env);
+    if (request.method === 'GET' && url.pathname.startsWith('/api/voice/')) return voice(url, env);
     if (request.method !== 'POST') return json({ ok: false }, 405);
     let body = {};
     try { body = await request.json(); } catch (e) {}
@@ -45,10 +46,24 @@ export default {
     }
     if (url.pathname === '/api/feedback') {
       const device = clean(body.device, 40);
-      const message = clean(body.message, 1000);
-      if (!message) return json({ ok: false }, 400);
-      await env.DB.prepare('INSERT INTO feedback (device, message, page, created_at) VALUES (?, ?, ?, ?)')
-        .bind(device || 'unknown', message, clean(body.page, 80), now).run();
+      let message = clean(body.message, 1000);
+      const kind = body.kind === 'issue' ? 'issue' : 'feedback';
+      // Optional voice note: kept in the database, reachable only through its long random link.
+      let voiceId = null;
+      const au = body.audio;
+      if (au && typeof au.data === 'string' && au.data.length > 200 && au.data.length <= 1300000) {
+        let bin = null;
+        try { bin = Uint8Array.from(atob(au.data), (c) => c.charCodeAt(0)); } catch (e) {}
+        if (bin) {
+          voiceId = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '');
+          const mime = /^audio\/[a-z0-9.+-]+(;\s*codecs=[a-z0-9.,"\s-]+)?$/i.test(String(au.mime || '')) ? String(au.mime) : 'audio/webm';
+          await env.DB.prepare('INSERT INTO voice (id, mime, secs, data, created_at) VALUES (?, ?, ?, ?, ?)').bind(voiceId, mime, Math.min(600, parseInt(au.secs, 10) || 0), bin.buffer, now).run();
+        }
+      }
+      if (!message && !voiceId) return json({ ok: false }, 400);
+      if (!message) message = '(voice note)';
+      await env.DB.prepare('INSERT INTO feedback (device, message, page, created_at, kind, voice_id) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(device || 'unknown', message, clean(body.page, 80), now, kind, voiceId).run();
       return json({ ok: true });
     }
     return json({ ok: false }, 404);
@@ -101,4 +116,14 @@ async function domestic(url, env) {
   const body = JSON.stringify(out);
   await env.DB.prepare('INSERT INTO api_cache (k, ver, body) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET ver = ?2, body = ?3').bind(key, ver, body).run();
   return send(body);
+}
+
+// Plays one voice note. The 64-character id is the only key to it.
+async function voice(url, env) {
+  const id = url.pathname.slice('/api/voice/'.length);
+  if (!/^[a-f0-9]{64}$/.test(id)) return json({ ok: false }, 404);
+  const row = await env.DB.prepare('SELECT mime, data FROM voice WHERE id = ?').bind(id).first();
+  if (!row) return json({ ok: false }, 404);
+  const bytes = row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : Uint8Array.from(row.data);
+  return new Response(bytes, { headers: { 'content-type': row.mime, 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
 }
