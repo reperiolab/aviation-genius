@@ -100,7 +100,7 @@ async function domestic(url, env) {
 
   const months = (await env.DB.prepare('SELECT ym, records, fare_records, rev, loaded_at FROM data_months ORDER BY ym').all()).results;
   if (!months.length) return json({ ok: false, empty: true }, 404);
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v1';
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v2';
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -110,7 +110,7 @@ async function domestic(url, env) {
   let out = { ok: true, from, last };
   if (key === 'home') {
     out.months = months.map((m) => ({ ym: m.ym, n: m.records, nf: m.fare_records, rev: m.rev }));
-    out.routes = await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev, min(mi) mi, sum(nsn) nsn FROM route_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 12000 ORDER BY n DESC LIMIT 1500', from);
+    out.routes = await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev, min(mi) mi, sum(nsn) nsn FROM route_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 4000 ORDER BY n DESC LIMIT 8000', from);
     out.airports = await all('SELECT apt, sum(n) n, sum(nf) nf, sum(rev) rev, max(dests) dests FROM airport_month WHERE ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 250', from);
     out.carriers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(mi) mi, sum(nsn) nsn, max(routes) routes FROM carrier_month WHERE ym >= ? GROUP BY c ORDER BY n DESC LIMIT 40', from);
   } else if (what === 'route') {
