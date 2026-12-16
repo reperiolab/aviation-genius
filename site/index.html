@@ -479,12 +479,15 @@ const ICON = {
   explore: '<path d="M5 20V10M12 20V4M19 20v-7"></path>',
   play: '<circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3"></circle>',
   fares: '<path d="M12 3v18M16.5 8c0-2-2-3-4.5-3S7.5 6 7.5 8s2 2.6 4.5 3 4.5 1 4.5 3-2 3-4.5 3-4.5-1-4.5-3"></path>',
+  intl: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"></path>',
+  dom: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5c0 5.3 7 11.5 7 11.5z"></path><circle cx="12" cy="9.5" r="2.5"></circle>',
+  about: '<circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path>',
   pro: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path>'
 };
 const svg = (k) => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + '</svg>';
 function header(v) {
   return '<div style="padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between"><div class="col" style="gap:2px"><div class="grot" style="font-size:19px;letter-spacing:-.2px">Aviation Genius</div><div class="mono" style="font-size:10px;letter-spacing:.6px;color:#FFB020">' + (v ? esc(v.dataTag) : 'US DOT DATA') + '</div></div>' +
-    (v ? '<div style="display:flex;gap:8px"><div class="pill" style="color:#FFB020">Streak 7</div><div class="pill" style="color:#5CC8FF">' + esc(v.planLabel) + '</div></div>' : '') + '</div>';
+    (v ? '<div style="display:flex;gap:8px"><div class="pill" style="color:#FFB020">Streak 7</div><button class="pill" ' + on(() => { wtab = null; v.goPro(); }) + ' style="color:#5CC8FF;min-height:32px">' + esc(v.planLabel) + '</button></div>' : '') + '</div>';
 }
 function gate() {
   const el = document.getElementById('app');
@@ -577,8 +580,140 @@ function tiers(v) {
   return '<div class="col" style="gap:12px"><div><h1 style="margin:0;font-size:30px">Pay for what you use</h1><div class="mono" style="margin-top:6px;font-size:12px;color:#FFB020">' + esc(v.pullsLine) + '</div></div>' +
     '<div class="card">' + top('Free', '50 pulls / month') + body('One pull opens one profile. Rankings, search and quizzes are always free. Each correct quiz answer earns 1 pull, up to 5 a day.') + '</div>' +
     '<div class="card"><div class="grot" style="font-size:18px">Pull packs</div>' + body('Buy more when you run out. Packs do not expire.') + '<div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="ghost" style="' + pack + '" ' + on(v.buy50) + '>50 pulls · $3</button><button class="ghost" style="' + pack + '" ' + on(v.buy200) + '>200 pulls · $9</button></div></div>' +
-    '<div class="card" style="border:1.5px solid #FFB020">' + top('Unlimited', '$8 / month') + '<div style="margin-top:2px;font-size:12px;color:#FFB020">or $60 a year · 7-day free trial</div>' + body('No pull limit, plus multi-year history, O&amp;D composition and fares on domestic routes, comparisons, alerts and streak freeze') + '<button class="cta" style="margin-top:12px;width:100%;min-height:46px;font-size:14px;border-radius:12px" ' + on(v.startTrial) + '>' + esc(v.trialLabel) + '</button></div>' +
+    '<div class="card" style="border:1.5px solid #FFB020">' + top('Unlimited', '$8 / month') + '<div style="margin-top:2px;font-size:12px;color:#FFB020">or $60 a year · 7-day free trial</div>' + body('No pull limit, plus multi-year history, O&amp;D composition, comparisons, alerts and streak freeze') + '<button class="cta" style="margin-top:12px;width:100%;min-height:46px;font-size:14px;border-radius:12px" ' + on(v.startTrial) + '>' + esc(v.trialLabel) + '</button></div>' +
     '<div class="card">' + top('Pro', '$40 / month') + body('Custom dashboards, CSV export, API access, everything in Unlimited') + '<button class="ghost" style="margin-top:12px;width:100%;min-height:46px;font-weight:600;font-size:14px;border-radius:12px" ' + on(v.openCompare) + '>Go Pro</button></div></div>';
+}
+// ---- Domestic and About screens ----
+let wtab = null; // null = screens driven by the component (International, fare check, Play, Plans); 'dom' or 'about'
+const DOM = { stack: [], data: {}, st: {}, q: '' };
+const SCALE = 2.5; // DB1C is a 40% sample of tickets
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const XCAR = { G4: 'Allegiant', MX: 'Breeze', '9X': 'Southern Airways Express', '8E': 'Bering Air', GV: 'Grant Aviation', '8V': 'Wright Air Service', KG: 'Denver Air Connection', '--': 'Airline not reported', '99': 'Several airlines on one ticket' };
+const XAPT = { BUR: 'Burbank', LGB: 'Long Beach', PIE: 'St. Petersburg/Clearwater', VPS: 'Destin/Fort Walton Beach', XNA: 'Northwest Arkansas', AVL: 'Asheville', PGD: 'Punta Gorda', ECP: 'Panama City Beach', AZA: 'Phoenix/Mesa', EUG: 'Eugene', ISP: 'Islip, Long Island', EYW: 'Key West', HVN: 'New Haven', LEX: 'Lexington', SBA: 'Santa Barbara', SGF: 'Springfield, MO', ITO: 'Hilo', JAC: 'Jackson Hole', ATW: 'Appleton', DAY: 'Dayton', RDM: 'Redmond/Bend', JAN: 'Jackson, MS', LBB: 'Lubbock', MSO: 'Missoula', FAI: 'Fairbanks', TVC: 'Traverse City', MFR: 'Medford', STS: 'Santa Rosa', ROA: 'Roanoke', SBP: 'San Luis Obispo', BTR: 'Baton Rouge', IDA: 'Idaho Falls', ASE: 'Aspen', MLI: 'Moline/Quad Cities', MRY: 'Monterey', FNT: 'Flint', GPT: 'Gulfport/Biloxi', EGE: 'Vail/Eagle', MOB: 'Mobile' };
+const dcar = (c) => XCAR[c] || (CARIDX[c] != null ? D.car[CARIDX[c]][1] : c);
+const dapt = (c) => APC[c] || XAPT[c] || c;
+const ymL = (ym) => MN[+String(ym).slice(4) - 1] + ' ' + String(ym).slice(0, 4);
+const dpax = (n) => fM(n * SCALE);
+const dfare = (r) => r.nf ? '$' + Math.round(r.rev / r.nf) : 'n/a';
+const dsum = (rows, f) => rows.reduce((t, r) => t + (r[f] || 0), 0);
+const REALCAR = (c) => c !== '--' && c !== '99';
+function domGet(key, path) {
+  if (DOM.data[key] || DOM.st[key]) return;
+  DOM.st[key] = 'loading';
+  fetch(path).then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((j) => { DOM.data[key] = j; DOM.st[key] = ''; render(); }).catch((e) => { DOM.st[key] = e === 404 ? 'none' : 'fail'; render(); });
+}
+const domPath = (p) => p.k === 'route' ? '/api/dom/route?a=' + p.a + '&b=' + p.b : '/api/dom/' + p.k + '?id=' + encodeURIComponent(p.id);
+const domKey = (p) => !p ? 'home' : p.k === 'route' ? 'route:' + p.a + ':' + p.b : p.k + ':' + p.id;
+function domPush(p) { DOM.stack.push(p); DOM.q = ''; track(p.k === 'list' ? 'ranking' : 'profile', 'dom:' + domKey(p)); render(); }
+const goRoute = (x, y) => () => domPush(x < y ? { k: 'route', a: x, b: y } : { k: 'route', a: y, b: x });
+const goApt = (id) => () => domPush({ k: 'airport', id });
+const goCar = (id) => () => domPush({ k: 'carrier', id });
+const drow = (rank, title, sub, v1, v2, go) => '<button class="row" ' + on(go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(v1) + '</span><span style="display:block;font-size:12px;color:#5CC8FF">' + esc(v2) + '</span></span></button>';
+const dhead = (title, more, go) => '<div style="margin-top:10px;min-height:30px;display:flex;justify-content:space-between;align-items:center"><div class="eye">' + esc(title) + '</div>' + (more ? '<button ' + on(go) + ' style="min-height:44px;padding:0 4px;border:0;background:transparent;color:#5CC8FF;font-size:12px">' + esc(more) + ' ›</button>' : '') + '</div>';
+const dkpi = (ks) => '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + ks.map((k) => '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">' + esc(k[0]) + '</div><div class="mono" style="margin-top:6px;font-weight:600;font-size:24px">' + esc(k[1]) + '</div></div>').join('') + '</div>';
+function dbars(title, months, val, fmt) {
+  const vals = months.map(val), mx = Math.max.apply(null, vals.concat([1]));
+  let hi = 0; vals.forEach((x, i) => { if (x > vals[hi]) hi = i; });
+  return '<div class="card"><div class="mut" style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:.8px"><span>' + esc(title) + '</span><span>PEAK ' + esc(ymL(months[hi].ym).toUpperCase()) + ' · ' + esc(fmt(vals[hi])) + '</span></div><div role="img" aria-label="' + esc(title) + ', ' + esc(ymL(months[0].ym)) + ' to ' + esc(ymL(months[months.length - 1].ym)) + '" style="margin-top:12px;height:72px;display:flex;align-items:flex-end;gap:5px">' + vals.map((x, i) => '<div style="flex:1;height:' + Math.max(3, Math.round(100 * x / mx)) + '%;background:' + (i === hi ? '#FFB020' : '#5CC8FF') + ';border-radius:3px"></div>').join('') + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + esc(ymL(months[0].ym).toUpperCase()) + '</span><span>' + esc(ymL(months[months.length - 1].ym).toUpperCase()) + '</span></div></div>';
+}
+const rtRow = (r, i, v2) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dpax(r.n), v2 || dfare(r), goRoute(r.a, r.b));
+const LISTS = {
+  routes: ['Busiest routes', (h) => h.routes.slice(0, 100).map((r, i) => rtRow(r, i))],
+  fareHi: ['Highest average fares', (h) => h.routes.filter((r) => r.n >= 40000 && r.nf).sort((x, y) => y.rev / y.nf - x.rev / x.nf).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dfare(r), dpax(r.n), goRoute(r.a, r.b)))],
+  fareLo: ['Lowest average fares', (h) => h.routes.filter((r) => r.n >= 40000 && r.nf).sort((x, y) => x.rev / x.nf - y.rev / y.nf).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dfare(r), dpax(r.n), goRoute(r.a, r.b)))],
+  fareMi: ['Highest fare per mile', (h) => h.routes.filter((r) => r.n >= 40000 && r.nf && r.mi).sort((x, y) => y.rev / y.nf / y.mi - x.rev / x.nf / x.mi).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b) + ' · ' + fN(r.mi) + ' mi', (100 * r.rev / r.nf / r.mi).toFixed(1) + '¢', dfare(r), goRoute(r.a, r.b)))],
+  airports: ['Busiest airports', (h) => h.airports.slice(0, 100).map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt + ' · ' + r.dests + ' destinations', dpax(r.n), dfare(r), goApt(r.apt)))],
+  aptFare: ['Airports with the highest fares', (h) => h.airports.filter((r) => r.n >= 400000 && r.nf).sort((x, y) => y.rev / y.nf - x.rev / x.nf).slice(0, 50).map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt, dfare(r), dpax(r.n), goApt(r.apt)))],
+  carriers: ['Largest airlines', (h) => h.carriers.filter((r) => REALCAR(r.c)).slice(0, 25).map((r, i) => drow(String(i + 1), dcar(r.c), r.c + ' · ' + fP(r.n / dsum(h.carriers, 'n')) + ' of passengers', dpax(r.n), dfare(r), goCar(r.c)))],
+  carFare: ['Airlines by average fare', (h) => h.carriers.filter((r) => REALCAR(r.c) && r.n >= 200000 && r.nf).sort((x, y) => y.rev / y.nf - x.rev / x.nf).map((r, i) => drow(String(i + 1), dcar(r.c), r.c, dfare(r), dpax(r.n), goCar(r.c)))]
+};
+const LISTNOTE = { fareHi: 'Routes with at least 100,000 passengers a year.', fareLo: 'Routes with at least 100,000 passengers a year.', fareMi: 'Routes with at least 100,000 passengers a year. Cents per mile of nonstop distance.', aptFare: 'Airports with at least 1 million passengers a year.', carFare: 'Airlines with at least 500,000 passengers a year.' };
+function domSearch(h, q0) {
+  const q = q0.trim().toUpperCase(); if (q.length < 2) return [];
+  const toks = q.split(/[\s\-–,/]+/).filter(Boolean), out = [];
+  const codes = toks.filter((t) => /^[A-Z]{3}$/.test(t) && h.airports.some((r) => r.apt === t));
+  if (codes.length === 2 && codes[0] !== codes[1]) out.push(drow('', [codes[0], codes[1]].sort().join(' – '), dapt(codes[0]) + ' – ' + dapt(codes[1]), 'Route', '', goRoute(codes[0], codes[1])));
+  h.airports.forEach((r) => { if (out.length < 9 && toks.every((t) => (r.apt + ' ' + dapt(r.apt).toUpperCase()).indexOf(t) >= 0)) out.push(drow('', dapt(r.apt), r.apt, 'Airport', dpax(r.n), goApt(r.apt))); });
+  h.carriers.forEach((r) => { if (out.length < 12 && REALCAR(r.c) && toks.every((t) => (r.c + ' ' + dcar(r.c).toUpperCase()).indexOf(t) >= 0)) out.push(drow('', dcar(r.c), r.c, 'Airline', dpax(r.n), goCar(r.c))); });
+  return out;
+}
+function domView(v) {
+  const top = DOM.stack[DOM.stack.length - 1], h = DOM.data.home;
+  domGet('home', '/api/dom/home');
+  let s = '<div class="col" style="gap:12px">';
+  if (top) s += '<div style="display:flex;align-items:center;justify-content:space-between"><button class="btn" ' + on(() => { DOM.stack.pop(); render(); }) + '>← Back</button><div class="mono mut" style="font-size:11px">' + DOM.stack.length + ' deep</div><button class="btn" ' + on(() => { DOM.stack = []; render(); }) + '>Home</button></div>';
+  const wait = (key) => DOM.st[key] === 'none' ? '<div class="card" style="font-size:14px;line-height:1.5">No data for this one. Routes with very few tickets in the sample are not shown.</div>' : DOM.st[key] === 'fail' ? '<div class="card" style="font-size:14px;line-height:1.5">That did not load.</div><button class="ghost" ' + on(() => { DOM.st[key] = ''; render(); }) + '>Try again</button>' : '<div class="mut mono" style="font-size:13px;padding:20px 0">Loading…</div>';
+  if (!h) return s + '<div><div class="eye">US DOMESTIC</div><h1>Domestic</h1></div>' + wait('home') + '</div>';
+  const period = '12 months to ' + ymL(h.last), y = h.months.slice(-12);
+  const rank = (arr, test) => { const i = arr.findIndex(test); return i < 0 ? 0 : i + 1; };
+  const chip = (label, go) => '<button ' + on(go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #5CC8FF;background:transparent;color:#5CC8FF;font-size:12px">' + esc(label) + ' ›</button>';
+  const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes.</div>';
+  if (!top) {
+    s += '<div><div class="eye">US DOMESTIC · ' + esc(period.toUpperCase()) + '</div><h1>Domestic</h1><div class="mut" style="margin-top:6px;font-size:13px">Where people fly inside the United States and what they pay, from origin to final destination.</div></div>';
+    s += '<input id="dq" value="' + esc(DOM.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airport, airline, or a route like JFK LAX" style="min-height:48px;border-radius:14px;border:1px solid #3A4757;background:#141B24;color:#E8EDF2;padding:0 16px;font-size:16px">';
+    if (DOM.q.trim().length >= 2) { const res = domSearch(h, DOM.q); return s + '<div class="col" style="gap:8px">' + (res.length ? res.join('') : '<div class="mut" style="font-size:13px">No match.</div>') + '</div></div>'; }
+    s += dkpi([['PASSENGERS', dpax(dsum(y, 'n'))], ['AVERAGE FARE', dfare({ rev: dsum(y, 'rev'), nf: dsum(y, 'nf') })]]);
+    s += dbars('PASSENGERS BY MONTH', h.months, (m) => m.n * SCALE, fM);
+    s += '<button class="row" style="border-color:#FFB020" ' + on(() => { wtab = null; v.goFares(); }) + '><span style="flex:1"><span class="grot" style="display:block;font-size:17px">Did you get a good fare?</span><span class="mut" style="display:block;font-size:12px">Enter what you paid and see where it falls among real tickets</span></span><span style="color:#FFB020">›</span></button>';
+    [['routes', 5], ['airports', 5], ['carriers', 5], ['fareHi', 3], ['fareLo', 3], ['fareMi', 3], ['aptFare', 3], ['carFare', 3]].forEach((x) => { const L = LISTS[x[0]]; s += dhead(L[0], 'See all', () => domPush({ k: 'list', id: x[0] })) + '<div class="col" style="gap:8px">' + L[1](h).slice(0, x[1]).join('') + '</div>'; });
+    return s + foot + '</div>';
+  }
+  if (top.k === 'list') { const L = LISTS[top.id]; return s + '<div><div class="eye">RANKING · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(L[0]) + '</h1>' + (LISTNOTE[top.id] ? '<div class="mut" style="margin-top:6px;font-size:13px">' + LISTNOTE[top.id] + '</div>' : '') + '</div><div class="col" style="gap:8px">' + L[1](h).join('') + '</div>' + foot + '</div>'; }
+  const key = domKey(top), d = DOM.data[key];
+  domGet(key, domPath(top));
+  if (!d) return s + '<div><div class="eye">' + (top.k === 'route' ? 'DOMESTIC ROUTE' : top.k === 'airport' ? 'AIRPORT' : 'AIRLINE') + '</div><h1>' + esc(top.k === 'route' ? top.a + ' – ' + top.b : top.k === 'airport' ? dapt(top.id) : dcar(top.id)) + '</h1></div>' + wait(key) + '</div>';
+  const m12 = d.months.filter((m) => m.ym >= d.from), T = { n: dsum(m12, 'n'), nf: dsum(m12, 'nf'), rev: dsum(m12, 'rev') };
+  const fareBars = dbars('AVERAGE FARE BY MONTH', d.months.filter((m) => m.nf), (m) => m.rev / m.nf, (x) => '$' + Math.round(x));
+  if (top.k === 'route') {
+    const mi = d.months[0].mi, nsn = dsum(m12, 'nsn'), w = [dsum(m12, 'w1'), dsum(m12, 'w2'), dsum(m12, 'w3')], wt = w[0] + w[1] + w[2];
+    const rk = rank(h.routes, (r) => r.a === top.a && r.b === top.b), ci = FD.routes.findIndex((r) => (r.a === top.a && r.b === top.b) || (r.a === top.b && r.b === top.a));
+    s += '<div><div class="eye">DOMESTIC ROUTE · ' + esc(period.toUpperCase()) + '</div><h1 style="font-size:40px;letter-spacing:-1px">' + esc(top.a + ' – ' + top.b) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(dapt(top.a) + ' – ' + dapt(top.b) + ' · ' + fN(mi) + ' miles nonstop') + '</div></div>';
+    s += dkpi([['PASSENGERS', dpax(T.n)], ['AVERAGE FARE', dfare(T)], ['FLEW NONSTOP', fP(nsn / T.n)], ['FARE PER MILE', T.nf && mi ? (100 * T.rev / T.nf / mi).toFixed(1) + '¢' : 'n/a']]);
+    s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (rk ? chip('No. ' + rk + ' busiest route', () => domPush({ k: 'list', id: 'routes' })) : '') + chip(dapt(top.a) + ' ' + top.a, goApt(top.a)) + chip(dapt(top.b) + ' ' + top.b, goApt(top.b)) + '</div>';
+    s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + fareBars;
+    s += dhead('AIRLINES ON THIS ROUTE') + '<div class="col" style="gap:8px">' + d.carriers.map((r, i) => drow(String(i + 1), dcar(r.c), fP(r.n / T.n) + ' of passengers · ' + fP(r.nsn / r.n) + ' nonstop', dpax(r.n), dfare(r), REALCAR(r.c) ? goCar(r.c) : () => {})).join('') + '</div>';
+    if (wt) s += dhead('WHEN TICKETS WERE BOUGHT') + '<div class="col" style="background:#05080B;border:1px solid #232D3A;border-radius:14px;padding:14px;gap:8px">' + [['0 to 21 days ahead', w[0]], ['22 to 90 days ahead', w[1]], ['91 days or more ahead', w[2]]].map((x) => '<div class="kv"><span class="mut">' + x[0] + '</span><span>' + fP(x[1] / wt) + '</span></div>').join('') + '</div>';
+    if (ci >= 0) s += '<button class="cta" ' + on(() => { wtab = null; comp.setState({ tab: 'fares', fsel: ci, fcar: '', fchk: 0, famt: '', sheet: null }); }) + '>Check a fare you paid on this route</button>';
+    return s + foot + '</div>';
+  }
+  if (top.k === 'airport') {
+    const rk = rank(h.airports, (r) => r.apt === top.id), mi = dsum(m12, 'mi');
+    s += '<div><div class="eye">AIRPORT · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(dapt(top.id)) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(top.id) + ' · domestic trips that start or end here</div></div>';
+    s += dkpi([['PASSENGERS', dpax(T.n)], ['AVERAGE FARE', dfare(T)], ['DESTINATIONS', fN(Math.max.apply(null, m12.map((m) => m.dests)))], ['AVERAGE TRIP', fN(mi / T.n) + ' mi']]);
+    if (rk) s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + chip('No. ' + rk + ' busiest airport', () => domPush({ k: 'list', id: 'airports' })) + '</div>';
+    s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + fareBars;
+    s += dhead('TOP ROUTES') + '<div class="col" style="gap:8px">' + d.routes.map((r, i) => { const o = r.a === top.id ? r.b : r.a; return drow(String(i + 1), dapt(o), o + ' · ' + fN(r.mi) + ' mi', dpax(r.n), dfare(r), goRoute(r.a, r.b)); }).join('') + '</div>';
+    s += dhead('AIRLINES') + '<div class="col" style="gap:8px">' + d.carriers.map((r, i) => drow(String(i + 1), dcar(r.c), fP(r.n / T.n) + ' of passengers', dpax(r.n), dfare(r), REALCAR(r.c) ? goCar(r.c) : () => {})).join('') + '</div>';
+    return s + foot + '</div>';
+  }
+  const rk = rank(h.carriers.filter((r) => REALCAR(r.c)), (r) => r.c === top.id), mi = dsum(m12, 'mi'), tot = dsum(y, 'n');
+  s += '<div><div class="eye">AIRLINE · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(dcar(top.id)) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(top.id) + ' · domestic tickets sold under this airline’s code</div></div>';
+  s += dkpi([['PASSENGERS', dpax(T.n)], ['AVERAGE FARE', dfare(T)], ['MARKET SHARE', fP(T.n / tot)], ['AVERAGE TRIP', fN(mi / T.n) + ' mi'], ['FLEW NONSTOP', fP(dsum(m12, 'nsn') / T.n)], ['FARE PER MILE', T.nf && mi ? (100 * (T.rev / T.nf) / (mi / T.n)).toFixed(1) + '¢' : 'n/a']]);
+  if (rk) s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + chip('No. ' + rk + ' airline by passengers', () => domPush({ k: 'list', id: 'carriers' })) + '</div>';
+  s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + fareBars;
+  s += dhead('TOP ROUTES') + '<div class="col" style="gap:8px">' + d.routes.map((r, i) => rtRow(r, i)).join('') + '</div>';
+  s += dhead('TOP AIRPORTS') + '<div class="col" style="gap:8px">' + d.airports.map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt, dpax(r.n), dfare(r), goApt(r.apt))).join('') + '</div>';
+  return s + foot + '</div>';
+}
+function aboutView(v) {
+  const h = DOM.data.home; domGet('home', '/api/dom/home');
+  const span = h ? ymL(h.months[0].ym) + ' to ' + ymL(h.last) : 'the latest 14 months';
+  const P = (t) => '<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#C5CED8">' + t + '</p>';
+  const card = (eye, title, body) => '<div class="card" style="padding:16px"><div class="eye">' + eye + '</div><div class="grot" style="font-size:19px;margin:4px 0 10px">' + title + '</div>' + body + '</div>';
+  const link = 'min-height:48px;border-radius:14px;border:1px solid #232D3A;background:#141B24;color:#E8EDF2;font-size:14px;text-align:left;padding:0 16px;display:flex;align-items:center;justify-content:space-between;width:100%;text-decoration:none';
+  return '<div class="col" style="gap:12px"><div><div class="eye">ABOUT</div><h1>Aviation Genius</h1><div style="margin-top:10px;font-size:16px;line-height:1.5;color:#E8EDF2">Aviation Genius is an exploratory project by Reperio.</div></div>' +
+    '<div class="eye" style="margin-top:8px">DATA SOURCES</div>' +
+    card('INTERNATIONAL', 'T-100 International Segment', P('Published by the U.S. Department of Transportation, Bureau of Transportation Statistics. U.S. and foreign airlines report every month what they flew between the United States and other countries.') + P('Period shown: calendar year 2025, scheduled passenger flights.') + P('It counts everyone on board each flight, whatever their final destination. It has seats, passengers, departures and aircraft types. It has no fares.')) +
+    card('DOMESTIC', 'DB1C ticket sample', P('Published by the same DOT office. It is a 40% sample of tickets for travel inside the United States, reported by airlines each month.') + P('Period shown: ' + esc(span) + '. Rankings and totals use the latest 12 months.') + P('It counts passengers from the airport where the trip starts to the airport where it ends, connections included. Passenger numbers here are estimates: the sample count multiplied by 2.5.') + P('Fares are one way, before taxes. Tickets with no fare, such as award tickets, and the top 0.5% of amounts are left out of fare averages. A route appears only in months with at least 40 sampled tickets.')) +
+    card('FARE CHECK', 'Same ticket sample, one month', P('The fare check compares what you paid with tickets from August 2026 on the 500 busiest domestic routes, taxes included.')) +
+    card('GOOD TO KNOW', 'Limits of these numbers', P('The two sources count different things, so an airport or airline total in International is not comparable with its total in Domestic.') + P('Figures can differ from what airlines and airports publish themselves. Aviation Genius is not affiliated with the Department of Transportation.')) +
+    '<div class="eye" style="margin-top:8px">MORE</div>' +
+    '<button style="' + link + '" ' + on(() => { wtab = null; v.goPro(); }) + '><span>Plans</span><span class="mut">›</span></button>' +
+    '<button style="' + link + '" ' + on(() => { fbOpen = true; fbSent = false; render(); }) + '><span>Send feedback</span><span class="mut">›</span></button>' +
+    '<button style="' + link + '" ' + on(() => { ppOpen = true; render(); }) + '><span>Privacy policy</span><span class="mut">›</span></button>' +
+    '<a style="' + link + '" href="https://reperio.travel" target="_blank" rel="noopener"><span>reperio.travel</span><span class="mut">›</span></a>' +
+    '<a style="' + link + '" href="mailto:hello@reperio.travel"><span>hello@reperio.travel</span><span class="mut">›</span></a>' +
+    '<div class="mut" style="font-size:12px;margin-top:6px">© 2026 Reperio LLC</div></div>';
 }
 let comp;
 function render() {
@@ -587,20 +722,26 @@ function render() {
   const sc = el.querySelector('.scroll');
   const st = comp.state || {};
   const top = (st.stack || [])[(st.stack || []).length - 1] || {};
-  const key = [st.tab, (st.stack || []).length, top.k, top.t, top.id, top.dim, top.metric].join('/');
+  const dt = DOM.stack[DOM.stack.length - 1] || {};
+  const key = wtab ? [wtab, DOM.stack.length, dt.k, dt.id, dt.a, dt.b].join('/') : [st.tab, (st.stack || []).length, top.k, top.t, top.id, top.dim, top.metric].join('/');
   const keep = sc && key === lastKey ? sc.scrollTop : 0;
-  const act = document.activeElement, focusId = act && ['sq', 'fqi', 'fai'].indexOf(act.id) >= 0 ? act.id : '', caret = focusId ? act.selectionStart : 0;
+  const act = document.activeElement, focusId = act && ['sq', 'fqi', 'fai', 'dq'].indexOf(act.id) >= 0 ? act.id : '', caret = focusId ? act.selectionStart : 0;
   lastKey = key;
   H = [];
   const v = comp.renderVals();
-  let h = header(v) + '<div class="scroll">' + (v.isExplore ? explore(v) : v.isFares ? faresView(v) : v.isPlay ? play(v) : tiers(v)) + '</div>';
-  h += '<div class="nav"><button ' + on(v.goExplore) + ' style="color:' + v.cExplore + '">' + svg('explore') + 'Explore</button><button ' + on(v.goFares) + ' style="color:' + v.cFares + '">' + svg('fares') + 'Fares</button><button ' + on(v.goPlay) + ' style="color:' + v.cPlay + '">' + svg('play') + 'Play</button><button ' + on(v.goPro) + ' style="color:' + v.cPro + '">' + svg('pro') + 'Plans</button></div>';
+  const tabTo = (t) => () => { const was = wtab; if (was !== t) track('tab', t); wtab = t; if (t === 'dom' && was === 'dom') DOM.stack = []; render(); };
+  const compTo = (fn) => () => { wtab = null; fn(); };
+  if (wtab === 'dom') v.dataTag = 'DB1C DOMESTIC' + (DOM.data.home ? ' · TO ' + ymL(DOM.data.home.last).toUpperCase() : ''); else if (wtab === 'about') v.dataTag = 'ABOUT';
+  v.goPlans = compTo(v.goPro);
+  const cOn = '#FFB020', cOff = '#9AA7B4', isIntl = !wtab && v.isExplore, isDom = wtab === 'dom' || (!wtab && v.isFares);
+  let h = header(v) + '<div class="scroll">' + (wtab === 'dom' ? domView(v) : wtab === 'about' ? aboutView(v) : v.isExplore ? explore(v) : v.isFares ? '<button class="btn" style="margin-bottom:12px" ' + on(tabTo('dom')) + '>← Domestic</button>' + faresView(v) : v.isPlay ? play(v) : tiers(v)) + '</div>';
+  h += '<div class="nav"><button ' + on(compTo(v.goExplore)) + ' style="color:' + (isIntl ? cOn : cOff) + '">' + svg('intl') + 'International</button><button ' + on(tabTo('dom')) + ' style="color:' + (isDom ? cOn : cOff) + '">' + svg('dom') + 'Domestic</button><button ' + on(compTo(v.goPlay)) + ' style="color:' + (!wtab && v.isPlay ? cOn : cOff) + '">' + svg('play') + 'Play</button><button ' + on(tabTo('about')) + ' style="color:' + (wtab === 'about' ? cOn : cOff) + '">' + svg('about') + 'About</button></div>';
   if (v.sheetOpen) h += '<div class="sheet"><div><div class="eye">' + esc(v.sheetEyebrow) + '</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + esc(v.sheetTitle) + '</div><div style="font-size:14px;line-height:1.5;color:#C5CED8">' + esc(v.sheetBody) + '</div><button class="cta" style="margin-top:6px;border-radius:12px" ' + on(v.sheetCta) + '> ' + esc(v.sheetCtaLabel) + '</button>' + (v.hasAlt ? '<button class="ghost" style="min-height:50px;font-weight:600;font-size:15px;border-radius:12px" ' + on(v.sheetAlt) + '>' + esc(v.altLabel) + '</button>' : '') + '<div class="mut" style="font-size:12px;text-align:center">' + esc(v.sheetNote) + '</div><button ' + on(v.closeSheet) + ' style="min-height:46px;border:0;background:transparent;color:#9AA7B4;font-size:14px">Close</button></div></div>';
   if (ppOpen) h += '<div class="sheet"><div style="max-height:86%;overflow:auto"><div class="eye">PRIVACY POLICY</div><div class="pp open">' + PRIV + '</div><button ' + on(() => { ppOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#5CC8FF;font-size:14px;width:100%">Close</button></div></div>';
   if (fbOpen) h += '<div class="sheet"><div><div class="eye">FEEDBACK</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + (fbSent ? 'Thank you' : 'What should be better?') + '</div>' + (fbSent ? '<div style="font-size:14px;line-height:1.5;color:#C5CED8">Your note is saved and will be read.</div>' : '<label for="fbt" class="mut" style="font-size:12px">A missing stat, a wrong number, an idea, anything</label><textarea id="fbt" maxlength="1000" rows="4" style="border-radius:14px;border:1px solid #3A4757;background:#0B0F14;color:#E8EDF2;padding:12px 14px;font:inherit;font-size:16px;resize:none"></textarea><button class="cta" style="border-radius:12px" ' + on(() => { const m = document.getElementById('fbt').value.trim(); if (!m) return; post('/api/feedback', { device: DEVICE, message: m, page: pageKey(comp.state || {}) }); fbSent = true; render(); }) + '>Send</button>') + '<button ' + on(() => { fbOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#9AA7B4;font-size:14px">Close</button></div></div>';
   el.innerHTML = h;
   el.querySelector('.scroll').scrollTop = keep;
-  [['sq', v.setQ], ['fqi', v.setFquery], ['fai', v.setFamt]].forEach((p) => {
+  [['sq', v.setQ], ['fqi', v.setFquery], ['fai', v.setFamt], ['dq', (e) => { DOM.q = e.target.value; render(); }]].forEach((p) => {
     const elx = document.getElementById(p[0]);
     if (!elx) return;
     elx.addEventListener('input', (e) => p[1](e));

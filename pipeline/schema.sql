@@ -20,3 +20,8 @@ CREATE TABLE IF NOT EXISTS carrier_month (
   PRIMARY KEY (c, ym)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS data_months (
   ym TEXT PRIMARY KEY, release TEXT, records INTEGER, fare_records INTEGER, rev REAL, loaded_at TEXT);
+
+-- Lookups used by the app's domestic profiles
+CREATE INDEX IF NOT EXISTS route_month_b ON route_month (b, ym);
+CREATE INDEX IF NOT EXISTS route_carrier_month_c ON route_carrier_month (c, ym);
+CREATE INDEX IF NOT EXISTS airport_carrier_month_c ON airport_carrier_month (c, ym);
