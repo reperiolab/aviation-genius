@@ -1,0 +1,18 @@
+{
+  "name": "aviation-genius",
+  "compatibility_date": "2026-12-03",
+  "main": "worker/index.js",
+  "assets": {
+    "directory": "site",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aviation-genius-access",
+      "database_id": "d161aab0-dc84-4af5-a9ea-3325a69e4605"
+    }
+  ]
+}

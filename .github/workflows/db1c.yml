@@ -1,0 +1,39 @@
+name: Load DB1C months from DOT
+# Pulls DB1C Market files straight from the DOT server, builds the summary tables
+# and loads them into the Cloudflare D1 database. Started by hand from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Months to load, comma separated (YYYYMM), or 'all' for every month in pipeline/releases.csv"
+        required: true
+        default: "202608"
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install duckdb
+      - name: Create tables if missing
+        run: npx --yes wrangler d1 execute aviation-genius-access --remote --yes --file pipeline/schema.sql
+      - name: Pull, summarize and load each month
+        run: |
+          set -euo pipefail
+          WANT="${{ inputs.months }}"
+          tail -n +2 pipeline/releases.csv | while IFS=, read -r ym rel; do
+            if [ "$WANT" != "all" ] && ! echo ",$WANT," | grep -q ",$ym,"; then continue; fi
+            rm -rf out && python pipeline/db1c_month.py "$ym" "$rel" out
+            for f in out/*.sql; do
+              npx --yes wrangler d1 execute aviation-genius-access --remote --yes --file "$f"
+            done
+          done
