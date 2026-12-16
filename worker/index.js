@@ -12,6 +12,7 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'GET' && url.pathname.startsWith('/api/dom/')) return domestic(url, env);
     if (request.method === 'GET' && url.pathname.startsWith('/api/voice/')) return voice(url, env);
+    if (request.method === 'GET' && url.pathname === '/api/report') return report(url, env);
     if (request.method !== 'POST') return json({ ok: false }, 405);
     let body = {};
     try { body = await request.json(); } catch (e) {}
@@ -126,4 +127,32 @@ async function voice(url, env) {
   if (!row) return json({ ok: false }, 404);
   const bytes = row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : Uint8Array.from(row.data);
   return new Response(bytes, { headers: { 'content-type': row.mime, 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
+}
+
+// Usage report for the owner. Needs the private key kept in the settings table.
+async function report(url, env) {
+  const key = url.searchParams.get('key') || '';
+  const want = await env.DB.prepare("SELECT v FROM settings WHERE k = 'report_key'").first();
+  if (!want || key.length < 32 || key !== want.v) return json({ ok: false }, 404);
+  const hours = Math.min(24 * 31, Math.max(1, parseInt(url.searchParams.get('hours'), 10) || 12));
+  const since = new Date(Date.now() - hours * 3600 * 1000).toISOString();
+  const all = async (sql, ...p) => (await env.DB.prepare(sql).bind(...p).all()).results;
+  const out = { ok: true, hours, since, now: new Date().toISOString() };
+  out.totals = (await all("SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM users WHERE contact = 1) agreed_to_news, (SELECT count(*) FROM events) events, (SELECT count(*) FROM feedback) feedback"))[0];
+  out.new_users = await all('SELECT email, referrer, contact, created_at FROM users WHERE created_at >= ? ORDER BY created_at', since);
+  out.active_users = await all(`SELECT coalesce(d.email, 'not signed in: ' || e.device) who, count(*) actions,
+      round(sum(CASE WHEN e.type = 'time' THEN CAST(e.key AS REAL) ELSE 0 END) / 60.0, 1) minutes,
+      sum(e.type = 'profile') profiles, sum(e.type = 'ranking') rankings, sum(e.type = 'quiz') quiz_answers, sum(e.type = 'fare') fare_checks,
+      sum(e.type = 'buy') upgrade_taps, min(e.created_at) first_seen, max(e.created_at) last_seen
+    FROM events e LEFT JOIN devices d ON d.device = e.device WHERE e.created_at >= ? GROUP BY who ORDER BY minutes DESC, actions DESC LIMIT 100`, since);
+  out.top_pages = await all("SELECT type, key, count(*) opens, count(DISTINCT device) people FROM events WHERE created_at >= ? AND type IN ('profile', 'ranking') GROUP BY type, key ORDER BY opens DESC LIMIT 25", since);
+  out.by_type = await all("SELECT type, count(*) n, count(DISTINCT device) people FROM events WHERE created_at >= ? AND type <> 'time' GROUP BY type ORDER BY n DESC", since);
+  out.tabs = await all("SELECT key tab, count(*) n FROM events WHERE created_at >= ? AND type = 'tab' GROUP BY key ORDER BY n DESC", since);
+  out.quiz = await all("SELECT key, count(*) n FROM events WHERE created_at >= ? AND type = 'quiz' GROUP BY key ORDER BY n DESC LIMIT 30", since);
+  out.upgrade_moments = await all("SELECT type, key, count(*) n FROM events WHERE created_at >= ? AND type IN ('sheet', 'buy') GROUP BY type, key ORDER BY n DESC LIMIT 20", since);
+  out.searches_with_no_result = await all("SELECT key, count(*) n FROM events WHERE created_at >= ? AND type = 'search_nomatch' GROUP BY key ORDER BY n DESC LIMIT 20", since);
+  out.fare_checks = await all("SELECT key, created_at FROM events WHERE created_at >= ? AND type = 'fare' ORDER BY created_at DESC LIMIT 30", since);
+  out.feedback = (await all('SELECT f.kind, f.message, f.page, f.created_at, f.voice_id, v.secs voice_seconds, d.email FROM feedback f LEFT JOIN voice v ON v.id = f.voice_id LEFT JOIN devices d ON d.device = f.device WHERE f.created_at >= ? ORDER BY f.created_at', since))
+    .map((r) => ({ ...r, voice_link: r.voice_id ? url.origin + '/api/voice/' + r.voice_id : null, voice_id: undefined }));
+  return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }

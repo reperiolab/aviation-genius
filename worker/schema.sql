@@ -22,3 +22,4 @@ SELECT u.email, u.referrer, u.contact, u.created_at AS joined, max(e.created_at)
   sum(e.type = 'fare') AS fare_checks, sum(e.type = 'buy') AS upgrade_taps
 FROM users u LEFT JOIN devices d ON d.email = u.email LEFT JOIN events e ON e.device = d.device
 GROUP BY u.email;
+CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
