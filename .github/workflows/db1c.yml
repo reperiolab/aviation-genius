@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       months:
-        description: "Months to load, comma separated (YYYYMM), or 'all' for every month in pipeline/releases.csv"
+        description: "'latest' for the newest month, 'all' for every month, or months separated by commas (YYYYMM)"
         required: true
-        default: "202608"
+        default: "latest"
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -30,6 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           WANT="${{ inputs.months }}"
+          if [ "$WANT" = "latest" ]; then WANT="$(tail -n 1 pipeline/releases.csv | cut -d, -f1)"; fi
+          echo "Loading: $WANT"
           tail -n +2 pipeline/releases.csv | while IFS=, read -r ym rel; do
             if [ "$WANT" != "all" ] && ! echo ",$WANT," | grep -q ",$ym,"; then continue; fi
             rm -rf out && python pipeline/db1c_month.py "$ym" "$rel" out
