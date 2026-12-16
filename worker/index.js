@@ -4,7 +4,7 @@
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
-const TYPES = ['access', 'profile', 'ranking', 'search_nomatch', 'quiz', 'sheet', 'buy', 'surprise', 'tab', 'fare'];
+const TYPES = ['access', 'profile', 'ranking', 'search_nomatch', 'quiz', 'sheet', 'buy', 'surprise', 'tab', 'fare', 'time'];
 
 export default {
   async fetch(request, env) {
@@ -27,6 +27,9 @@ export default {
          VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?4)
          ON CONFLICT(email) DO UPDATE SET referrer = ?2, contact = ?3, contact_at = ?4, policy = ?5, last_seen = ?4`
       ).bind(email, answer, contact, now, clean(body.policy, 20)).run();
+      // Link this browser's usage code to the email address, for per-person usage reports.
+      const device = clean(body.device, 40);
+      if (device) await env.DB.prepare('INSERT INTO devices (device, email, linked_at) VALUES (?1, ?2, ?3) ON CONFLICT(device) DO UPDATE SET email = ?2, linked_at = ?3').bind(device, email, now).run();
       return json({ ok: true });
     }
     if (url.pathname === '/api/events') {

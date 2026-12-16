@@ -11,3 +11,13 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, type TEXT NOT NULL, key TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, message TEXT NOT NULL, page TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS api_cache (k TEXT PRIMARY KEY, ver TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS devices (device TEXT PRIMARY KEY, email TEXT NOT NULL, linked_at TEXT NOT NULL);
+-- One line per person: what they did and for how long.
+CREATE VIEW IF NOT EXISTS user_stats AS
+SELECT u.email, u.referrer, u.contact, u.created_at AS joined, max(e.created_at) AS last_active,
+  count(DISTINCT substr(e.created_at, 1, 10)) AS days_active,
+  round(sum(CASE WHEN e.type = 'time' THEN CAST(e.key AS REAL) ELSE 0 END) / 60.0, 1) AS minutes,
+  sum(e.type = 'profile') AS profiles, sum(e.type = 'ranking') AS rankings, sum(e.type = 'quiz') AS quiz_answers,
+  sum(e.type = 'fare') AS fare_checks, sum(e.type = 'buy') AS upgrade_taps
+FROM users u LEFT JOIN devices d ON d.email = u.email LEFT JOIN events e ON e.device = d.device
+GROUP BY u.email;
