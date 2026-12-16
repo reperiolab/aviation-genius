@@ -40,7 +40,8 @@ def main(ym, release, out):
     c.execute(f"""create temp view m as
       select Origin o, Dest d, least(Origin,Dest) a, greatest(Origin,Dest) b, MktCarrier c, Nonstop ns, PurchaseWindowGroup pw,
              MktAmount amt, MktAmount-MktTax fare, NonStopMiles mi, (MktAmount-MktTax>0 and MktAmount<=cap) ok
-      from '{ppath}' left join caps on cast(floor(NonStopMiles/500) as int)=band""")
+      from '{ppath}' left join caps on cast(floor(NonStopMiles/500) as int)=band
+      where Origin is not null and Dest is not null and MktCarrier is not null""")
     q = lambda s: c.execute(s).fetchall()
     n = {}
     n["route_month"] = write_sql(f"{out}/{ym}_1_route.sql", "route_month",

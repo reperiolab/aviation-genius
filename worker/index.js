@@ -1,5 +1,6 @@
 // Serves the static app and stores three things in D1:
-//   answers to "Who gave you access?", anonymous usage events, and feedback.
+//   sign-ins (email address, who gave access, contact consent), usage events
+//   recorded against a random device code, and feedback.
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -15,9 +16,16 @@ export default {
     const now = new Date().toISOString();
 
     if (url.pathname === '/api/access') {
+      const email = clean(body.email, 160).toLowerCase();
       const answer = clean(body.answer, 120);
-      if (!answer) return json({ ok: false }, 400);
-      await env.DB.prepare('INSERT INTO access_answers (answer, created_at) VALUES (?, ?)').bind(answer, now).run();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !answer) return json({ ok: false }, 400);
+      const contact = body.contact === true ? 1 : 0;
+      // One row per email address. The contact choice and its date follow the latest entry.
+      await env.DB.prepare(
+        `INSERT INTO users (email, referrer, contact, contact_at, policy, created_at, last_seen)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?4)
+         ON CONFLICT(email) DO UPDATE SET referrer = ?2, contact = ?3, contact_at = ?4, policy = ?5, last_seen = ?4`
+      ).bind(email, answer, contact, now, clean(body.policy, 20)).run();
       return json({ ok: true });
     }
     if (url.pathname === '/api/events') {

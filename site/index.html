@@ -31,7 +31,7 @@ h1{margin:4px 0 0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-si
 .kv{display:flex;justify-content:space-between;gap:12px;font-family:'JetBrains Mono',monospace;font-size:13px}
 .sheet{position:absolute;inset:0;background:rgba(5,8,11,.74);display:flex;align-items:flex-end}
 .sheet>div{width:100%;background:#141B24;border-top:1.5px solid #FFB020;border-radius:22px 22px 0 0;padding:22px 20px 26px;display:flex;flex-direction:column;gap:12px}
-.gate{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:28px}
+.gate{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:20px 28px 28px;overflow:auto}.chk{display:flex;gap:12px;align-items:flex-start;font-size:13px;line-height:1.45;color:#C5CED8;min-height:44px}.chk input{min-height:0;width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:#FFB020}.err{color:#FF8A7A;font-size:13px;margin:0;min-height:0}.err:empty{display:none}.pp{font-size:13px;line-height:1.55;color:#C5CED8}.pp summary{color:#5CC8FF;min-height:44px;display:flex;align-items:center;cursor:pointer}.pp h3{font-size:13px;color:#E8EDF2;margin:14px 0 4px}.pp p{margin:0 0 8px}.pp .note{color:#9AA7B4}.cta:disabled{opacity:.6}
 .gate input{min-height:52px;border-radius:14px;border:1px solid #3A4757;background:#141B24;color:#E8EDF2;padding:0 16px;font-size:16px}
 </style>
 </head>
@@ -441,7 +441,9 @@ let H = [];
 const on = (fn) => { H.push(fn); return 'onclick="__h(' + (H.length - 1) + ')"'; };
 window.__h = (i) => { if (H[i]) H[i](); };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-let admitted = !!store.get('ag_access');
+let admitted = !!store.get('ag_reg');
+let ppOpen = false;
+const PRIV = "<h3>Who we are</h3><p>Aviation Genius is published by Reperio LLC, New York, United States. Reperio LLC decides how your information is used. Contact: hello@reperio.travel.</p><h3>What we collect</h3><p>Your email address and the name of the person who gave you access, when you enter the preview. Whether you agreed to receive email from us, and when.</p><p>The pages you open, your quiz results, the fares you enter in the fare check and any feedback you send. These are recorded against a random code kept in your browser, not against your email address.</p><p>Our host also records technical data such as your IP address for a short time, for security. We do not use it to identify you. This site sets no advertising cookies. It keeps a few settings in your browser so you do not have to enter your email address again.</p><h3>Why we use it</h3><p>To give you access to this private preview, to know who is using it and to write to you about the preview itself, which is our legitimate interest in running it. To improve the app from the way it is used. To email you news about Aviation Genius and other Reperio offers, only if you tick the box. We send no marketing email without that consent, and you can withdraw it at any time.</p><h3>Who we share it with</h3><p>Only Reperio uses your information. We do not sell it, and we do not share it with any other company for advertising. It is stored for us, encrypted, by Cloudflare, the company that hosts this website.</p><h3>Where it is stored</h3><p>In the United States. If you live in the European Union, the United Kingdom or Switzerland, your information is transferred there. Cloudflare is certified under the EU-U.S. Data Privacy Framework and its UK and Swiss extensions.</p><h3>How long we keep it</h3><p>For as long as Aviation Genius is offered, or until you ask us to delete it, whichever comes first.</p><h3>Your choices</h3><p>You can ask for a copy of your information, ask us to correct or delete it, and withdraw your agreement to emails at any time. Every email has an unsubscribe link. Write to hello@reperio.travel and we will answer within 30 days.</p><h3>If you live in the European Union, the United Kingdom or Switzerland</h3><p>You also have the right to object to our use of your information, to ask us to restrict it, and to receive it in a portable format. We make no automated decisions about you. You can complain to your data protection authority.</p><h3>If you live in California</h3><p>You have the right to know what personal information we hold about you, to correct it and to delete it, and we will not treat you differently for using those rights. We collect identifiers (email address) and information about how the app is used, for the purposes above. We do not sell or share personal information, and we have not done so in the past 12 months. An agent you authorize in writing can make a request for you. This site does not track you across other websites, so it does not change its behavior when your browser sends a Do Not Track signal.</p><h3>Children</h3><p>Aviation Genius is for adults. We do not knowingly collect information from anyone under 16.</p><h3>Changes</h3><p>If we change this policy, we will post the new version here with its date.</p><p class=\"note\">Effective December 16, 2026.</p>";
 let DEVICE = store.get('ag_device');
 if (!DEVICE) { DEVICE = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set('ag_device', DEVICE); }
 let QUEUE = [];
@@ -486,13 +488,31 @@ function header(v) {
 }
 function gate() {
   const el = document.getElementById('app');
-  el.innerHTML = header(null) + '<form class="gate" id="gf"><div class="eye">PRIVATE PREVIEW</div><h1>Who gave you access?</h1><div class="mut" style="font-size:14px;line-height:1.5">Type the name of the person who sent you this link. Your answer is saved so we know who shared the preview. The app also records anonymous usage, such as pages opened and quiz results, to improve it. No personal data is collected.</div><label for="ga" class="mut" style="font-size:12px">Name</label><input id="ga" name="answer" autocomplete="off" maxlength="120" required><button class="cta" type="submit">Enter</button></form>';
-  document.getElementById('gf').addEventListener('submit', (e) => {
+  const lab = 'class="mut" style="font-size:12px"';
+  el.innerHTML = header(null) + '<form class="gate" id="gf" novalidate><div class="eye">PRIVATE PREVIEW</div><h1>Enter the preview</h1>' +
+    '<label for="ge" ' + lab + '>Email address</label><input id="ge" type="email" autocomplete="email" inputmode="email" maxlength="160" required>' +
+    '<label for="ga" ' + lab + '>Who gave you access?</label><input id="ga" autocomplete="off" maxlength="120" required value="' + esc(store.get('ag_access') || '') + '">' +
+    '<label class="chk" for="gc"><input id="gc" type="checkbox"><span>Yes, email me news about Aviation Genius and other Reperio offers. Optional. You can unsubscribe at any time.</span></label>' +
+    '<p class="err" id="gerr" aria-live="polite"></p>' +
+    '<div class="mut" style="font-size:13px;line-height:1.5">We use your email address to give you access to the preview and to write to you about it. We do not sell it. The app also records how it is used, such as pages opened and quiz results, without your email address attached.</div>' +
+    '<details class="pp"><summary>Privacy policy</summary>' + PRIV + '</details>' +
+    '<button class="cta" type="submit" id="gb">Enter</button></form>';
+  document.getElementById('gf').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const err = document.getElementById('gerr'), btn = document.getElementById('gb');
+    const email = document.getElementById('ge').value.trim().toLowerCase();
     const a = document.getElementById('ga').value.trim();
-    if (!a) return;
-    try { fetch('/api/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answer: a }) }).catch(() => {}); } catch (x) {}
-    store.set('ag_access', a); admitted = true; track('access', ''); render();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Enter a valid email address.'; return; }
+    if (!a) { err.textContent = 'Enter the name of the person who gave you access.'; return; }
+    err.textContent = ''; btn.disabled = true;
+    let ok = false;
+    try {
+      const r = await fetch('/api/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, answer: a, contact: document.getElementById('gc').checked, policy: '2026-12-16' }) });
+      ok = r.ok;
+    } catch (x) {}
+    btn.disabled = false;
+    if (!ok) { err.textContent = 'That did not go through. Check your connection and try again.'; return; }
+    store.set('ag_access', a); store.set('ag_reg', '1'); admitted = true; track('access', ''); render();
   });
 }
 function explore(v) {
@@ -512,7 +532,7 @@ function explore(v) {
   }).join('') + '</div>';
   if (v.isRoute) h += '<button class="dash" ' + on(v.openOd) + '>O&amp;D composition of this leg<br><span class="mut" style="font-size:12px">Local and connecting passengers · planned, Unlimited</span></button>';
   if (v.isEntity) h += '<button class="dash" style="text-align:center" ' + on(v.openHistory) + '>Multi-year history · Unlimited</button>';
-  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div><button ' + on(() => { fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#5CC8FF;font-size:13px">Send feedback</button></div>';
+  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div><button ' + on(() => { fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#5CC8FF;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#9AA7B4;font-size:12px">Privacy policy</button></div>';
   return h;
 }
 function faresView(v) {
@@ -576,6 +596,7 @@ function render() {
   let h = header(v) + '<div class="scroll">' + (v.isExplore ? explore(v) : v.isFares ? faresView(v) : v.isPlay ? play(v) : tiers(v)) + '</div>';
   h += '<div class="nav"><button ' + on(v.goExplore) + ' style="color:' + v.cExplore + '">' + svg('explore') + 'Explore</button><button ' + on(v.goFares) + ' style="color:' + v.cFares + '">' + svg('fares') + 'Fares</button><button ' + on(v.goPlay) + ' style="color:' + v.cPlay + '">' + svg('play') + 'Play</button><button ' + on(v.goPro) + ' style="color:' + v.cPro + '">' + svg('pro') + 'Plans</button></div>';
   if (v.sheetOpen) h += '<div class="sheet"><div><div class="eye">' + esc(v.sheetEyebrow) + '</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + esc(v.sheetTitle) + '</div><div style="font-size:14px;line-height:1.5;color:#C5CED8">' + esc(v.sheetBody) + '</div><button class="cta" style="margin-top:6px;border-radius:12px" ' + on(v.sheetCta) + '> ' + esc(v.sheetCtaLabel) + '</button>' + (v.hasAlt ? '<button class="ghost" style="min-height:50px;font-weight:600;font-size:15px;border-radius:12px" ' + on(v.sheetAlt) + '>' + esc(v.altLabel) + '</button>' : '') + '<div class="mut" style="font-size:12px;text-align:center">' + esc(v.sheetNote) + '</div><button ' + on(v.closeSheet) + ' style="min-height:46px;border:0;background:transparent;color:#9AA7B4;font-size:14px">Close</button></div></div>';
+  if (ppOpen) h += '<div class="sheet"><div style="max-height:86%;overflow:auto"><div class="eye">PRIVACY POLICY</div><div class="pp open">' + PRIV + '</div><button ' + on(() => { ppOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#5CC8FF;font-size:14px;width:100%">Close</button></div></div>';
   if (fbOpen) h += '<div class="sheet"><div><div class="eye">FEEDBACK</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + (fbSent ? 'Thank you' : 'What should be better?') + '</div>' + (fbSent ? '<div style="font-size:14px;line-height:1.5;color:#C5CED8">Your note is saved and will be read.</div>' : '<label for="fbt" class="mut" style="font-size:12px">A missing stat, a wrong number, an idea, anything</label><textarea id="fbt" maxlength="1000" rows="4" style="border-radius:14px;border:1px solid #3A4757;background:#0B0F14;color:#E8EDF2;padding:12px 14px;font:inherit;font-size:16px;resize:none"></textarea><button class="cta" style="border-radius:12px" ' + on(() => { const m = document.getElementById('fbt').value.trim(); if (!m) return; post('/api/feedback', { device: DEVICE, message: m, page: pageKey(comp.state || {}) }); fbSent = true; render(); }) + '>Send</button>') + '<button ' + on(() => { fbOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#9AA7B4;font-size:14px">Close</button></div></div>';
   el.innerHTML = h;
   el.querySelector('.scroll').scrollTop = keep;
