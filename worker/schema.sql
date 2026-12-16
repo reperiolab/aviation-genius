@@ -6,8 +6,11 @@ CREATE TABLE IF NOT EXISTS users (
   contact_at TEXT NOT NULL,             -- when that choice was last made
   policy TEXT,                          -- privacy policy date shown at sign-in
   created_at TEXT NOT NULL,
-  last_seen TEXT NOT NULL
+  last_seen TEXT NOT NULL,
+  code TEXT,                            -- this person's own invite code (5 uses)
+  invited_by TEXT                       -- the invite code they entered with
 );
+CREATE UNIQUE INDEX IF NOT EXISTS users_code ON users (code);
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, type TEXT NOT NULL, key TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, message TEXT NOT NULL, page TEXT, created_at TEXT NOT NULL, kind TEXT, voice_id TEXT);
 CREATE TABLE IF NOT EXISTS voice (id TEXT PRIMARY KEY, mime TEXT NOT NULL, secs INTEGER, data BLOB NOT NULL, created_at TEXT NOT NULL);

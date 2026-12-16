@@ -160,12 +160,12 @@ function charts(t, id) {
   const out = [];
   if (ok.length) {
     const hi = Math.max.apply(null, ok), lo = Math.min.apply(null, ok), base = Math.min(0.4, lo - 0.1);
-    out.push({ line: true, title: 'LOAD FACTOR', right: 'LOW ' + MONTHS[lf.indexOf(lo)] + ' ' + Math.round(100 * lo) + '% · HIGH ' + MONTHS[lf.indexOf(hi)] + ' ' + Math.round(100 * hi) + '%', aria: 'Load factor by month, January to December',
+    out.push({ line: true, title: 'LOAD FACTOR', right: 'LOW ' + MONTHS[lf.indexOf(lo)] + ' ' + Math.round(100 * lo) + '% · HIGH ' + MONTHS[lf.indexOf(hi)] + ' ' + Math.round(100 * hi) + '%', aria: 'Load factor by month, January to December', vals: lf.map((x) => x == null ? 'no flights' : fP(x)),
       bars: lf.map((x) => ({ h: x == null ? 0 : Math.max(4, Math.round(100 * (Math.min(x, 1) - base) / (1 - base))), c: x === hi ? '#0A5CA8' : x === lo ? '#E4572E' : '#5FA8E0', t: x == null ? '' : String(Math.round(100 * x)) })) });
   }
   const mx = Math.max.apply(null, m.p);
-  if (mx > 0) out.push({ title: 'PASSENGERS', right: 'PEAK ' + MONTHS[m.p.indexOf(mx)] + ' ' + fM(mx), aria: 'Passengers by month, January to December', bars: m.p.map((x) => ({ h: x ? Math.max(4, Math.round(100 * x / mx)) : 0, c: x === mx ? '#0A5CA8' : '#5FA8E0', t: '' })) });
-  return out;
+  if (mx > 0) out.push({ title: 'PASSENGERS', right: 'PEAK ' + MONTHS[m.p.indexOf(mx)] + ' ' + fM(mx), aria: 'Passengers by month, January to December', vals: m.p.map((x) => fN(x)), bars: m.p.map((x) => ({ h: x ? Math.max(4, Math.round(100 * x / mx)) : 0, c: x === mx ? '#0A5CA8' : '#5FA8E0', t: '' })) });
+  return out.reverse();
 }
 const LABEL = {};
 HUB.forEach((g) => g[2].forEach((m) => { LABEL[g[1] + '/' + m[0]] = m[1]; }));
@@ -329,7 +329,7 @@ class Component extends DCLogic {
     let kpis = [], chips = [], rows = [], bars = [], peak = '', isRoute = false, summary = '', mcharts = [];
     const query = s.q || '';
     const head = (t, more) => ({ isHead: true, title: t, hasMore: !!more, moreLabel: more ? more[0] : '', go: more ? more[1] : null });
-    const row = (rank, t, id, v1, v2) => ({ isRow: true, rank, title: ename(t, id), sub: esub(t, id), v1, v2, go: ent(t, id) });
+    const row = (rank, t, id, v1, v2, fill) => ({ isRow: true, rank, title: ename(t, id), sub: esub(t, id), v1, v2, fill, go: ent(t, id) });
     const stat = (k, v) => ({ isStat: true, title: k, v1: String(v) });
 
     if (cur.k === 'hub') {
@@ -353,7 +353,7 @@ class Component extends DCLogic {
       const shown = s.shown || 30;
       if (cur.st) { eyebrow = ename(cur.st, cur.sid).toUpperCase(); title = cur.label; sub = list.length + ' ' + PLURAL[cur.dim] + ', by passengers'; }
       else { eyebrow = 'RANKING · ' + PLURAL[cur.dim].toUpperCase(); title = LABEL[cur.dim + '/' + cur.metric]; sub = list.length + ' ranked' + (LFM[cur.metric] || cur.metric === 'spd' || cur.metric === 'stage' ? ', minimum ' + fN(MINS[cur.dim]) + ' seats in the year' : '') + (cur.metric === 'n' ? ', counting those above 5,000 passengers' : ''); }
-      list.slice(0, shown).forEach((r, i) => rows.push(row(i + 1, cur.dim, r.id, mfmt(cur.metric, r.v), LFM[cur.metric] ? fM(r.x.p) + ' pax' : fP(r.x.p / r.x.s) + ' LF')));
+      list.slice(0, shown).forEach((r, i) => rows.push(row(i + 1, cur.dim, r.id, mfmt(cur.metric, r.v), LFM[cur.metric] ? fM(r.x.p) + ' pax' : fP(r.x.p / r.x.s) + ' LF', r.x.s ? r.x.p / r.x.s : null)));
       if (list.length > shown) rows.push({ isMore: true, title: 'Show 30 more', go: () => this.setState({ shown: shown + 30 }) });
     } else {
       const t = cur.t, id = cur.id, tot = total(t, id);
@@ -380,7 +380,7 @@ class Component extends DCLogic {
         const list = ranking(sec[0], 'pax', t, id);
         if (!list.length) return;
         rows.push(head(sec[1].toUpperCase(), list.length > 5 ? ['See all ' + list.length, push({ k: 'list', dim: sec[0], metric: 'pax', st: t, sid: id, label: sec[1] })] : null));
-        list.slice(0, 5).forEach((r, i) => rows.push(row(i + 1, sec[0], r.id, fM(r.x.p), fP(r.x.p / r.x.s) + ' LF')));
+        list.slice(0, 5).forEach((r, i) => rows.push(row(i + 1, sec[0], r.id, fM(r.x.p), fP(r.x.p / r.x.s) + ' LF', r.x.s ? r.x.p / r.x.s : null)));
       });
       rows.push(stat('source', 'DOT T-100 International, 2025'));
     }
@@ -482,8 +482,17 @@ const on = (fn) => { H.push(fn); return 'onclick="__h(' + (H.length - 1) + ')"';
 window.__h = (i) => { if (H[i]) H[i](); };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let admitted = !!store.get('ag_reg2');
+let INVITE = ''; try { INVITE = (new URLSearchParams(location.search).get('invite') || '').toUpperCase().slice(0, 24); } catch (e) {}
+let INV = null, invMsg = '';
+function invLoad() { if (INV) return; INV = { loading: true }; fetch('/api/invites?device=' + encodeURIComponent(DEVICE)).then((r) => r.ok ? r.json() : Promise.reject()).then((j) => { INV = j; if (j.code) store.set('ag_code', j.code); render(); }).catch(() => { INV = { fail: true }; render(); }); }
+function invShare() {
+  const link = location.origin + '/?invite=' + encodeURIComponent(INV.code), text = 'Join me on Aviation Genius, stats for airline geeks. Invite code: ' + INV.code;
+  if (navigator.share) { navigator.share({ title: 'Aviation Genius invite', text, url: link }).catch(() => {}); return; }
+  const done = (m) => { invMsg = m; render(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(() => done('Invite copied. Paste it in a message.')).catch(() => done(link)); else done(link);
+}
 let ppOpen = false;
-const PRIV = "<h3>Who we are</h3><p>Aviation Genius is published by Reperio LLC, New York, United States. Reperio LLC decides how your information is used. Contact: hello@reperio.travel.</p><h3>What we collect</h3><p>Your email address and the name of the person who gave you access, when you enter the preview. Whether you agreed to receive email from us, and when.</p><p>The pages you open, your quiz results, the fares you enter in the fare check and any feedback you send, including a voice recording if you choose to record one. These are recorded with your email address, so we can see how each person uses the preview. We also record roughly how long the app is open.</p><p>Our host also records technical data such as your IP address for a short time, for security. We do not use it to identify you. This site sets no advertising cookies. It keeps a few settings in your browser so you do not have to enter your email address again.</p><h3>Why we use it</h3><p>To give you access to this private preview, to know who is using it and to write to you about the preview itself, which is our legitimate interest in running it. To understand how each person uses the app and to improve it, which is also our legitimate interest. To email you news about Aviation Genius and other Reperio offers, only if you tick the box. We send no marketing email without that consent, and you can withdraw it at any time.</p><h3>Who we share it with</h3><p>Only Reperio uses your information. We do not sell it, and we do not share it with any other company for advertising. It is stored for us, encrypted, by Cloudflare, the company that hosts this website.</p><h3>Where it is stored</h3><p>In the United States. If you live in the European Union, the United Kingdom or Switzerland, your information is transferred there. Cloudflare is certified under the EU-U.S. Data Privacy Framework and its UK and Swiss extensions.</p><h3>How long we keep it</h3><p>For as long as Aviation Genius is offered, or until you ask us to delete it, whichever comes first.</p><h3>Your choices</h3><p>You can ask for a copy of your information, ask us to correct or delete it, and withdraw your agreement to emails at any time. Every email has an unsubscribe link. Write to hello@reperio.travel and we will answer within 30 days.</p><h3>If you live in the European Union, the United Kingdom or Switzerland</h3><p>You also have the right to object to our use of your information, to ask us to restrict it, and to receive it in a portable format. We make no automated decisions about you. You can complain to your data protection authority.</p><h3>If you live in California</h3><p>You have the right to know what personal information we hold about you, to correct it and to delete it, and we will not treat you differently for using those rights. We collect identifiers (email address) and information about how you use the app, linked to that email address, for the purposes above. We do not sell or share personal information, and we have not done so in the past 12 months. An agent you authorize in writing can make a request for you. This site does not track you across other websites, so it does not change its behavior when your browser sends a Do Not Track signal.</p><h3>Children</h3><p>Aviation Genius is for adults. We do not knowingly collect information from anyone under 16.</p><h3>Changes</h3><p>If we change this policy, we will post the new version here with its date.</p><p class=\"note\">Effective December 16, 2026.</p>";
+const PRIV = "<h3>Who we are</h3><p>Aviation Genius is published by Reperio LLC, New York, United States. Reperio LLC decides how your information is used. Contact: hello@reperio.travel.</p><h3>What we collect</h3><p>Your email address and the invite code you used, which tells us who invited you, when you enter the preview. Whether you agreed to receive email from us, and when.</p><p>The pages you open, your quiz results, the fares you enter in the fare check and any feedback you send, including a voice recording if you choose to record one. These are recorded with your email address, so we can see how each person uses the preview. We also record roughly how long the app is open.</p><p>Our host also records technical data such as your IP address for a short time, for security. We do not use it to identify you. This site sets no advertising cookies. It keeps a few settings in your browser so you do not have to enter your email address again.</p><h3>Why we use it</h3><p>To give you access to this private preview, to know who is using it and to write to you about the preview itself, which is our legitimate interest in running it. To understand how each person uses the app and to improve it, which is also our legitimate interest. To email you news about Aviation Genius and other Reperio offers, only if you tick the box. We send no marketing email without that consent, and you can withdraw it at any time.</p><h3>Who we share it with</h3><p>Only Reperio uses your information. We do not sell it, and we do not share it with any other company for advertising. It is stored for us, encrypted, by Cloudflare, the company that hosts this website.</p><h3>Where it is stored</h3><p>In the United States. If you live in the European Union, the United Kingdom or Switzerland, your information is transferred there. Cloudflare is certified under the EU-U.S. Data Privacy Framework and its UK and Swiss extensions.</p><h3>How long we keep it</h3><p>For as long as Aviation Genius is offered, or until you ask us to delete it, whichever comes first.</p><h3>Your choices</h3><p>You can ask for a copy of your information, ask us to correct or delete it, and withdraw your agreement to emails at any time. Every email has an unsubscribe link. Write to hello@reperio.travel and we will answer within 30 days.</p><h3>If you live in the European Union, the United Kingdom or Switzerland</h3><p>You also have the right to object to our use of your information, to ask us to restrict it, and to receive it in a portable format. We make no automated decisions about you. You can complain to your data protection authority.</p><h3>If you live in California</h3><p>You have the right to know what personal information we hold about you, to correct it and to delete it, and we will not treat you differently for using those rights. We collect identifiers (email address) and information about how you use the app, linked to that email address, for the purposes above. We do not sell or share personal information, and we have not done so in the past 12 months. An agent you authorize in writing can make a request for you. This site does not track you across other websites, so it does not change its behavior when your browser sends a Do Not Track signal.</p><h3>Children</h3><p>Aviation Genius is for adults. We do not knowingly collect information from anyone under 16.</p><h3>Changes</h3><p>If we change this policy, we will post the new version here with its date.</p><p class=\"note\">Effective December 16, 2026.</p>";
 let DEVICE = store.get('ag_device');
 if (!DEVICE) { DEVICE = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set('ag_device', DEVICE); }
 let QUEUE = [];
@@ -538,6 +547,7 @@ function pageKey(st) {
   return top.k === 'ent' ? top.t + ':' + ename(top.t, top.id) : 'list:' + top.dim + '/' + top.metric + (top.st ? '@' + top.st + ':' + ename(top.st, top.sid) : '');
 }
 function observe(a, b) {
+  if ((a.viewed || []).length !== (b.viewed || []).length || a.bought !== b.bought || a.premium !== b.premium) store.set('ag_pulls', JSON.stringify({ m: new Date().toISOString().slice(0, 7), v: b.viewed || [], b: b.bought || 0, p: b.premium ? 1 : 0 }));
   const sa = a.stack || [], sb = b.stack || [];
   if (sb.length > sa.length) { const k = pageKey(b); track(k.indexOf('list:') === 0 ? 'ranking' : 'profile', k); }
   if ((a.tab || 'explore') !== (b.tab || 'explore')) track('tab', b.tab || 'explore');
@@ -573,7 +583,8 @@ function gate() {
   const lab = 'class="mut" style="font-size:12px"';
   el.innerHTML = header(null) + '<form class="gate" id="gf" novalidate><div class="eye">PRIVATE PREVIEW</div><h1>Enter the preview</h1>' +
     '<label for="ge" ' + lab + '>Email address</label><input id="ge" type="email" autocomplete="email" inputmode="email" maxlength="160" required>' +
-    '<label for="ga" ' + lab + '>Who gave you access?</label><input id="ga" autocomplete="off" maxlength="120" required value="' + esc(store.get('ag_access') || '') + '">' +
+    '<label for="ga" ' + lab + '>Invite code</label><input id="ga" autocomplete="off" autocapitalize="characters" maxlength="24" required placeholder="From the person who invited you" value="' + esc(INVITE) + '">' +
+    '<div class="mut" style="font-size:12px;line-height:1.45">Aviation Genius is invite only. Already signed up? Your email address is enough.</div>' +
     '<label class="chk" for="gc"><input id="gc" type="checkbox"><span>Yes, email me news about Aviation Genius and other Reperio offers. Optional. You can unsubscribe at any time.</span></label>' +
     '<p class="err" id="gerr" aria-live="polite"></p>' +
     '<div class="mut" style="font-size:13px;line-height:1.5">We use your email address to give you access to the preview and to write to you about it. We do not sell it. The app also records how you use it, such as pages opened, quiz results and time spent, with your email address.</div>' +
@@ -585,17 +596,22 @@ function gate() {
     const email = document.getElementById('ge').value.trim().toLowerCase();
     const a = document.getElementById('ga').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Enter a valid email address.'; return; }
-    if (!a) { err.textContent = 'Enter the name of the person who gave you access.'; return; }
     err.textContent = ''; btn.disabled = true;
-    let ok = false;
+    let ok = false, why = '';
     try {
-      const r = await fetch('/api/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, answer: a, contact: document.getElementById('gc').checked, policy: '2026-12-16b', device: DEVICE }) });
-      ok = r.ok;
+      const r = await fetch('/api/access', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, code: a, contact: document.getElementById('gc').checked, policy: '2026-12-16b', device: DEVICE }) });
+      ok = r.ok; const j = await r.json().catch(() => ({})); why = j.reason || ''; if (ok && j.code) store.set('ag_code', j.code);
     } catch (x) {}
     btn.disabled = false;
-    if (!ok) { err.textContent = 'That did not go through. Check your connection and try again.'; return; }
-    store.set('ag_access', a); store.set('ag_reg2', '1'); admitted = true; track('access', ''); render();
+    if (!ok) { err.textContent = why === 'code' ? 'That invite code is not valid. Check it with the person who invited you.' : why === 'used' ? 'That invite code has been used 5 times already. Ask for another one.' : 'That did not go through. Check your connection and try again.'; return; }
+    store.set('ag_reg2', '1'); admitted = true; track('access', ''); render();
   });
+}
+const OPEN = {};
+const chartTap = (title) => on(() => { OPEN[title] = !OPEN[title]; render(); });
+function chartTable(title, rows) {
+  if (!OPEN[title]) return '<div class="mut" style="margin-top:8px;font-size:11px;text-align:center">Tap to see the numbers</div>';
+  return '<div class="col" style="margin-top:10px;border-top:1px solid #C9DCEB;padding-top:8px;gap:5px">' + rows.map((r) => '<div class="kv" style="font-size:12px"><span class="mut">' + esc(r[0]) + '</span><span>' + esc(r[1]) + (r[2] ? ' <span style="color:' + (r[2].charAt(0) === '-' ? '#E4572E' : '#0A5CA8') + '">' + esc(r[2]) + '</span>' : '') + '</span></div>').join('') + '</div>';
 }
 function lineSvg(bars) {
   const hs = bars.filter((b) => b.t).map((b) => b.h), mn = Math.min.apply(null, hs), mx = Math.max.apply(null, hs);
@@ -612,12 +628,12 @@ function explore(v) {
   if (v.hasSummary) h += '<div style="font-size:15px;line-height:1.5;color:#2B4059">' + esc(v.summary) + '</div>';
   if (v.hasKpi) h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + v.kpis.map((k) => '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">' + esc(k.k) + '</div><div class="mono" style="margin-top:6px;font-weight:600;font-size:24px">' + esc(k.v) + '</div></div>').join('') + '</div>';
   if (v.hasChips) h += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + v.chips.map((c) => '<button ' + on(c.go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #0A5CA8;background:transparent;color:#0A5CA8;font-size:12px">' + esc(c.label) + ' ›</button>').join('') + '</div>';
-  (v.mcharts || []).forEach((c) => { h += '<div class="card"><div class="mut" style="display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.6px"><span>' + esc(c.title) + '</span><span style="text-align:right">' + esc(c.right) + '</span></div><div role="img" aria-label="' + esc(c.aria) + '" style="margin-top:12px;height:84px;display:flex;align-items:flex-end;gap:5px">' + (c.line ? lineSvg(c.bars) : c.bars.map((m) => '<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px">' + (m.t ? '<span class="mono" style="font-size:9px;color:#2B4059">' + m.t + '</span>' : '') + '<div style="width:100%;height:' + Math.round(m.h * 0.82) + '%;background:' + m.c + ';border-radius:3px"></div></div>').join('')) + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>JAN</span><span>DEC</span></div></div>'; });
+  (v.mcharts || []).forEach((c) => { h += '<div class="card" role="button" tabindex="0" ' + chartTap(c.title) + '><div class="mut" style="display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.6px"><span>' + esc(c.title) + '</span><span style="text-align:right">' + esc(c.right) + '</span></div><div role="img" aria-label="' + esc(c.aria) + '" style="margin-top:12px;height:84px;display:flex;align-items:flex-end;gap:5px">' + (c.line ? lineSvg(c.bars) : c.bars.map((m) => '<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px">' + (m.t ? '<span class="mono" style="font-size:9px;color:#2B4059">' + m.t + '</span>' : '') + '<div style="width:100%;height:' + Math.round(m.h * 0.82) + '%;background:' + m.c + ';border-radius:3px"></div></div>').join('')) + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>JAN</span><span>DEC</span></div>' + chartTable(c.title, MONTHS.map((m, i) => [m + ' 2025', c.vals[i]])) + '</div>'; });
   h += '<div class="col" style="gap:8px">' + v.rows.map((r) => {
     if (r.isHead) return '<div style="margin-top:10px;min-height:30px;display:flex;justify-content:space-between;align-items:center"><div class="eye">' + esc(r.title) + '</div>' + (r.hasMore ? '<button ' + on(r.go) + ' style="min-height:44px;padding:0 4px;border:0;background:transparent;color:#0A5CA8;font-size:12px">' + esc(r.moreLabel) + ' ›</button>' : '') + '</div>';
     if (r.isStat) return '<div class="kv" style="padding:2px"><span class="mut">' + esc(r.title) + '</span><span style="text-align:right">' + esc(r.v1) + '</span></div>';
     if (r.isMore) return '<button class="ghost" ' + on(r.go) + '>' + esc(r.title) + '</button>';
-    return '<button class="row" ' + on(r.go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(r.rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#0A5CA8">' + esc(r.v2) + '</span></span></button>';
+    return '<button class="row" ' + (r.fill != null ? 'style="background:linear-gradient(90deg,#0A5CA82E ' + Math.round(100 * Math.min(1, r.fill)) + '%,#FFFFFF ' + Math.round(100 * Math.min(1, r.fill)) + '%)" ' : '') + on(r.go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(r.rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#0A5CA8">' + esc(r.v2) + '</span></span></button>';
   }).join('') + '</div>';
   if (v.isRoute) h += '<button class="dash" ' + on(v.openOd) + '>O&amp;D composition of this leg<br><span class="mut" style="font-size:12px">Local and connecting passengers · planned, Unlimited</span></button>';
   if (v.isEntity) h += '<button class="dash" style="text-align:center" ' + on(v.openHistory) + '>Multi-year history · Unlimited</button>';
@@ -675,7 +691,7 @@ const DOM = { stack: [], data: {}, st: {}, q: '' };
 const SCALE = 2.5; // DB1C is a 40% sample of tickets
 const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const XCAR = { G4: 'Allegiant', MX: 'Breeze', '9X': 'Southern Airways Express', '8E': 'Bering Air', GV: 'Grant Aviation', '8V': 'Wright Air Service', KG: 'Denver Air Connection', '--': 'Airline not reported', '99': 'Several airlines on one ticket' };
-const XAPT = { BUR: 'Burbank', LGB: 'Long Beach', PIE: 'St. Petersburg/Clearwater', VPS: 'Destin/Fort Walton Beach', XNA: 'Northwest Arkansas', AVL: 'Asheville', PGD: 'Punta Gorda', ECP: 'Panama City Beach', AZA: 'Phoenix/Mesa', EUG: 'Eugene', ISP: 'Islip, Long Island', EYW: 'Key West', HVN: 'New Haven', LEX: 'Lexington', SBA: 'Santa Barbara', SGF: 'Springfield, MO', ITO: 'Hilo', JAC: 'Jackson Hole', ATW: 'Appleton', DAY: 'Dayton', RDM: 'Redmond/Bend', JAN: 'Jackson, MS', LBB: 'Lubbock', MSO: 'Missoula', FAI: 'Fairbanks', TVC: 'Traverse City', MFR: 'Medford', STS: 'Santa Rosa', ROA: 'Roanoke', SBP: 'San Luis Obispo', BTR: 'Baton Rouge', IDA: 'Idaho Falls', ASE: 'Aspen', MLI: 'Moline/Quad Cities', MRY: 'Monterey', FNT: 'Flint', GPT: 'Gulfport/Biloxi', EGE: 'Vail/Eagle', MOB: 'Mobile' };
+const XAPT = { BUR: 'Burbank', LGB: 'Long Beach', PIE: 'St. Petersburg/Clearwater', VPS: 'Destin/Fort Walton Beach', XNA: 'Northwest Arkansas', AVL: 'Asheville', PGD: 'Punta Gorda', ECP: 'Panama City Beach', AZA: 'Phoenix/Mesa', EUG: 'Eugene', ISP: 'Islip, Long Island', EYW: 'Key West', HVN: 'New Haven', LEX: 'Lexington', SBA: 'Santa Barbara', SGF: 'Springfield, MO', ITO: 'Hilo', JAC: 'Jackson Hole', ATW: 'Appleton', DAY: 'Dayton', RDM: 'Redmond/Bend', JAN: 'Jackson, MS', LBB: 'Lubbock', MSO: 'Missoula', FAI: 'Fairbanks', TVC: 'Traverse City', MFR: 'Medford', STS: 'Santa Rosa', ROA: 'Roanoke', SBP: 'San Luis Obispo', BTR: 'Baton Rouge', IDA: 'Idaho Falls', ASE: 'Aspen', MLI: 'Moline/Quad Cities', MRY: 'Monterey', FNT: 'Flint', GPT: 'Gulfport/Biloxi', EGE: 'Vail/Eagle', MOB: 'Mobile', ENA: 'Kenai', MKK: 'Molokai', BLV: 'Belleville/St. Louis', BLI: 'Bellingham', USA: 'Concord, NC', MTJ: 'Montrose', SFB: 'Orlando Sanford', HHH: 'Hilton Head', PVU: 'Provo' };
 const dcar = (c) => XCAR[c] || (CARIDX[c] != null ? D.car[CARIDX[c]][1] : c);
 const dapt = (c) => APC[c] || XAPT[c] || c;
 const ymL = (ym) => MN[+String(ym).slice(4) - 1] + ' ' + String(ym).slice(0, 4);
@@ -684,13 +700,13 @@ const dfare = (r) => r.nf ? '$' + Math.round(r.rev / r.nf) : 'n/a';
 const drev = (x) => '$' + (x * SCALE >= 1e9 ? (x * SCALE / 1e9).toFixed(2) + 'B' : fM(x * SCALE));
 function dyoy(months) {
   const by = {}; months.forEach((m) => { by[m.ym] = m; });
-  const pairs = months.filter((m) => by[String(+m.ym - 100)]).slice(-12);
+  const pairs = months.filter((m) => by[String(+m.ym - 100)]).slice(-1);
   if (!pairs.length) return '';
   const prev = pairs.map((m) => by[String(+m.ym - 100)]), S = (a, f) => a.reduce((t, r) => t + (r[f] || 0), 0);
   const ch = (a, b) => b > 0 ? (a / b - 1) * 100 : null, fmt = (x) => x == null ? 'n/a' : (x >= 0 ? '+' : '') + x.toFixed(1) + '%', col = (x) => x == null ? '#5A6E85' : x >= 0 ? '#0A5CA8' : '#E4572E';
-  const rows = [['Passengers', ch(S(pairs, 'n'), S(prev, 'n'))], ['Revenue', ch(S(pairs, 'rev'), S(prev, 'rev'))], ['Average fare', S(pairs, 'nf') && S(prev, 'nf') ? ch(S(pairs, 'rev') / S(pairs, 'nf'), S(prev, 'rev') / S(prev, 'nf')) : null]];
-  const label = pairs.length === 1 ? ymL(pairs[0].ym) : ymL(pairs[0].ym) + ' to ' + ymL(pairs[pairs.length - 1].ym);
-  return '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">VS A YEAR EARLIER · ' + esc(label.toUpperCase()) + '</div><div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + rows.map((x) => '<div><div class="mono" style="font-size:19px;font-weight:600;color:' + col(x[1]) + '">' + fmt(x[1]) + '</div><div class="mut" style="font-size:11px;margin-top:2px">' + x[0] + '</div></div>').join('') + '</div><div class="mut" style="margin-top:8px;font-size:11px;line-height:1.4">Compares only the months that also exist a year earlier in the data.</div></div>';
+  const rows = [['Passengers', ch(S(pairs, 'n'), S(prev, 'n'))], ['Load factor', null], ['Average fare', S(pairs, 'nf') && S(prev, 'nf') ? ch(S(pairs, 'rev') / S(pairs, 'nf'), S(prev, 'rev') / S(prev, 'nf')) : null]];
+  const label = ymL(pairs[0].ym) + ' vs ' + ymL(prev[0].ym);
+  return '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">YEAR OVER YEAR · ' + esc(label.toUpperCase()) + '</div><div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + rows.map((x) => '<div><div class="mono" style="font-size:19px;font-weight:600;color:' + col(x[1]) + '">' + fmt(x[1]) + '</div><div class="mut" style="font-size:11px;margin-top:2px">' + x[0] + '</div></div>').join('') + '</div><div class="mut" style="margin-top:8px;font-size:11px;line-height:1.4">Load factor needs seat data, which the domestic ticket sample does not have.</div></div>';
 }
 const dsum = (rows, f) => rows.reduce((t, r) => t + (r[f] || 0), 0);
 const REALCAR = (c) => c !== '--' && c !== '99';
@@ -701,7 +717,12 @@ function domGet(key, path) {
 }
 const domPath = (p) => p.k === 'route' ? '/api/dom/route?a=' + p.a + '&b=' + p.b : '/api/dom/' + p.k + '?id=' + encodeURIComponent(p.id);
 const domKey = (p) => !p ? 'home' : p.k === 'route' ? 'route:' + p.a + ':' + p.b : p.k + ':' + p.id;
-function domPush(p) { DOM.stack.push(p); DOM.q = ''; track(p.k === 'list' ? 'ranking' : 'profile', 'dom:' + domKey(p)); render(); }
+function domPush(p) {
+  if (p.k !== 'list') {
+    const st = comp.state || {}, viewed = st.viewed || [], key = 'dom:' + domKey(p), allowance = 50 + (st.bonus || 0) + (st.bought || 0);
+    if (viewed.indexOf(key) < 0) { if (!st.premium && viewed.length >= allowance) { comp.setState({ sheet: 'limit' }); return; } comp.setState({ viewed: viewed.concat([key]) }); }
+  }
+  DOM.stack.push(p); DOM.q = ''; track(p.k === 'list' ? 'ranking' : 'profile', 'dom:' + domKey(p)); render(); }
 const goRoute = (x, y) => () => domPush(x < y ? { k: 'route', a: x, b: y } : { k: 'route', a: y, b: x });
 const goApt = (id) => () => domPush({ k: 'airport', id });
 const goCar = (id) => () => domPush({ k: 'carrier', id });
@@ -711,7 +732,9 @@ const dkpi = (ks) => '<div style="display:grid;grid-template-columns:repeat(2,mi
 function dbars(title, months, val, fmt) {
   const vals = months.map(val), mx = Math.max.apply(null, vals.concat([1]));
   let hi = 0; vals.forEach((x, i) => { if (x > vals[hi]) hi = i; });
-  return '<div class="card"><div class="mut" style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:.8px"><span>' + esc(title) + '</span><span>PEAK ' + esc(ymL(months[hi].ym).toUpperCase()) + ' · ' + esc(fmt(vals[hi])) + '</span></div><div role="img" aria-label="' + esc(title) + ', ' + esc(ymL(months[0].ym)) + ' to ' + esc(ymL(months[months.length - 1].ym)) + '" style="margin-top:12px;height:72px;display:flex;align-items:flex-end;gap:5px">' + vals.map((x, i) => '<div style="flex:1;height:' + Math.max(3, Math.round(100 * x / mx)) + '%;background:' + (i === hi ? '#0A5CA8' : '#5FA8E0') + ';border-radius:3px"></div>').join('') + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + esc(ymL(months[0].ym).toUpperCase()) + '</span><span>' + esc(ymL(months[months.length - 1].ym).toUpperCase()) + '</span></div></div>';
+  const by = {}; months.forEach((m, i) => { by[m.ym] = vals[i]; });
+  const rows = months.map((m, i) => { const p = by[String(+m.ym - 100)]; return [ymL(m.ym), fmt(vals[i]), p > 0 ? (vals[i] >= p ? '+' : '') + ((vals[i] / p - 1) * 100).toFixed(1) + '% vs a year earlier' : '']; });
+  return '<div class="card" role="button" tabindex="0" ' + chartTap(title) + '><div class="mut" style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:.8px"><span>' + esc(title) + '</span><span>PEAK ' + esc(ymL(months[hi].ym).toUpperCase()) + ' · ' + esc(fmt(vals[hi])) + '</span></div><div role="img" aria-label="' + esc(title) + ', ' + esc(ymL(months[0].ym)) + ' to ' + esc(ymL(months[months.length - 1].ym)) + '" style="margin-top:12px;height:72px;display:flex;align-items:flex-end;gap:5px">' + vals.map((x, i) => '<div style="flex:1;height:' + Math.max(3, Math.round(100 * x / mx)) + '%;background:' + (i === hi ? '#0A5CA8' : '#5FA8E0') + ';border-radius:3px"></div>').join('') + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + esc(ymL(months[0].ym).toUpperCase()) + '</span><span>' + esc(ymL(months[months.length - 1].ym).toUpperCase()) + '</span></div>' + chartTable(title, rows) + '</div>';
 }
 const rtRow = (r, i, v2) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dpax(r.n), v2 || dfare(r), goRoute(r.a, r.b));
 const LISTS = {
@@ -725,9 +748,12 @@ const LISTS = {
   fareMi: ['Highest fare per mile', (h) => h.routes.filter((r) => r.n >= 40000 && r.nf && r.mi).sort((x, y) => y.rev / y.nf / y.mi - x.rev / x.nf / x.mi).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b) + ' · ' + fN(r.mi) + ' mi', (100 * r.rev / r.nf / r.mi).toFixed(1) + '¢', dfare(r), goRoute(r.a, r.b)))],
   airports: ['Busiest airports', (h) => h.airports.slice(0, 100).map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt + ' · ' + r.dests + ' destinations', dpax(r.n), dfare(r), goApt(r.apt)))],
   aptFare: ['Airports with the highest fares', (h) => h.airports.filter((r) => r.n >= 400000 && r.nf).sort((x, y) => y.rev / y.nf - x.rev / x.nf).slice(0, 50).map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt, dfare(r), dpax(r.n), goApt(r.apt)))],
-  carriers: ['Largest airlines', (h) => h.carriers.filter((r) => REALCAR(r.c)).slice(0, 25).map((r, i) => drow(String(i + 1), dcar(r.c), r.c + ' · ' + fP(r.n / dsum(h.carriers, 'n')) + ' of passengers', dpax(r.n), dfare(r), goCar(r.c)))],
+  carriers: ['Largest airlines', (h) => h.carriers.filter((r) => REALCAR(r.c)).slice(0, 25).map((r, i) => drow(String(i + 1), dcar(r.c), r.c + ' · ' + fP(r.n / dsum(h.carriers, 'n')) + ' of passengers', dpax(r.n), dfare(r), goCar(r.c), r.n / dsum(h.carriers, 'n')))],
   carFare: ['Airlines by average fare', (h) => h.carriers.filter((r) => REALCAR(r.c) && r.n >= 200000 && r.nf).sort((x, y) => y.rev / y.nf - x.rev / x.nf).map((r, i) => drow(String(i + 1), dcar(r.c), r.c, dfare(r), dpax(r.n), goCar(r.c)))]
 };
+const BANDS = [['All distances', 0, 1e9], ['0–300 mi', 0, 300], ['300–600', 300, 600], ['600–1,000', 600, 1000], ['1,000–1,500', 1000, 1500], ['1,500–2,500', 1500, 2500], ['2,500+', 2500, 1e9]];
+const BANDED = { fareHi: 1, fareLo: 1, fareMi: 1 };
+const inBand = (h) => { const b = BANDS[DOM.band || 0]; return Object.assign({}, h, { routes: h.routes.filter((r) => r.mi >= b[1] && r.mi < b[2]) }); };
 const LISTNOTE = { revHi: 'Fare revenue before taxes, estimated from the ticket sample.', revLo: 'Among routes with at least 100,000 passengers a year. Fare revenue before taxes.', aptRev: 'Fare revenue before taxes on trips that start or end at the airport.', carRev: 'Fare revenue before taxes, estimated from the ticket sample.', fareHi: 'Routes with at least 100,000 passengers a year.', fareLo: 'Routes with at least 100,000 passengers a year.', fareMi: 'Routes with at least 100,000 passengers a year. Cents per mile of nonstop distance.', aptFare: 'Airports with at least 1 million passengers a year.', carFare: 'Airlines with at least 500,000 passengers a year.' };
 function domSearch(h, q0) {
   const q = q0.trim().toUpperCase(); if (q.length < 2) return [];
@@ -759,7 +785,7 @@ function domView(v) {
     [['revHi', 5], ['revLo', 3], ['routes', 5], ['airports', 5], ['aptRev', 3], ['carriers', 5], ['carRev', 3], ['fareHi', 3], ['fareLo', 3], ['fareMi', 3], ['aptFare', 3], ['carFare', 3]].forEach((x) => { const L = LISTS[x[0]]; s += dhead(L[0], 'See all', () => domPush({ k: 'list', id: x[0] })) + '<div class="col" style="gap:8px">' + L[1](h).slice(0, x[1]).join('') + '</div>'; });
     return s + foot + '</div>';
   }
-  if (top.k === 'list') { const L = LISTS[top.id]; return s + '<div><div class="eye">RANKING · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(L[0]) + '</h1>' + (LISTNOTE[top.id] ? '<div class="mut" style="margin-top:6px;font-size:13px">' + LISTNOTE[top.id] + '</div>' : '') + '</div><div class="col" style="gap:8px">' + L[1](h).join('') + '</div>' + foot + '</div>'; }
+  if (top.k === 'list') { const L = LISTS[top.id]; return s + '<div><div class="eye">RANKING · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(L[0]) + '</h1>' + (LISTNOTE[top.id] ? '<div class="mut" style="margin-top:6px;font-size:13px">' + LISTNOTE[top.id] + '</div>' : '') + '</div>' + (BANDED[top.id] ? '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">' + BANDS.map((b, i) => '<button ' + on(() => { DOM.band = i; render(); }) + ' style="flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid ' + ((DOM.band || 0) === i ? '#0A5CA8;background:#0A5CA8;color:#FFFFFF' : '#9DB9D1;background:transparent;color:#0B2545') + '">' + b[0] + '</button>').join('') + '</div>' : '') + '<div class="col" style="gap:8px">' + (L[1](BANDED[top.id] ? inBand(h) : h).join('') || '<div class="mut" style="font-size:13px">No route in this distance band has 100,000 passengers a year.</div>') + '</div>' + foot + '</div>'; }
   const key = domKey(top), d = DOM.data[key];
   domGet(key, domPath(top));
   if (!d) return s + '<div><div class="eye">' + (top.k === 'route' ? 'DOMESTIC ROUTE' : top.k === 'airport' ? 'AIRPORT' : 'AIRLINE') + '</div><h1>' + esc(top.k === 'route' ? top.a + ' – ' + top.b : top.k === 'airport' ? dapt(top.id) : dcar(top.id)) + '</h1></div>' + wait(key) + '</div>';
@@ -783,7 +809,7 @@ function domView(v) {
     s += dkpi([['PASSENGERS', dpax(T.n)], ['AVERAGE FARE', dfare(T)], ['REVENUE', drev(T.rev)], ['PER DAY', fN(T.n * SCALE / 365)], ['DESTINATIONS', fN(Math.max.apply(null, m12.map((m) => m.dests)))], ['AVERAGE TRIP', fN(mi / T.n) + ' mi']]) + dyoy(d.months);
     if (rk) s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + chip('No. ' + rk + ' busiest airport', () => domPush({ k: 'list', id: 'airports' })) + '</div>';
     s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + fareBars;
-    s += dhead('TOP ROUTES') + '<div class="col" style="gap:8px">' + d.routes.map((r, i) => { const o = r.a === top.id ? r.b : r.a; return drow(String(i + 1), dapt(o), o + ' · ' + fN(r.mi) + ' mi', dpax(r.n), dfare(r), goRoute(r.a, r.b)); }).join('') + '</div>';
+    s += dhead('TOP ROUTES') + '<div class="col" style="gap:8px">' + d.routes.map((r, i) => { const o = r.a === top.id ? r.b : r.a; return drow(String(i + 1), dapt(o), o + ' · ' + fN(r.mi) + ' mi · ' + fP(r.n / T.n) + ' of the airport', dpax(r.n), dfare(r), goRoute(r.a, r.b), r.n / T.n); }).join('') + '</div>';
     s += dhead('AIRLINE MARKET SHARE') + '<div class="col" style="gap:8px">' + d.carriers.map((r, i) => drow(String(i + 1), dcar(r.c), dpax(r.n) + ' passengers', fP(r.n / T.n), dfare(r), REALCAR(r.c) ? goCar(r.c) : () => {}, r.n / T.n)).join('') + '</div>';
     return s + foot + '</div>';
   }
@@ -793,11 +819,11 @@ function domView(v) {
   if (rk) s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + chip('No. ' + rk + ' airline by passengers', () => domPush({ k: 'list', id: 'carriers' })) + '</div>';
   s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + fareBars;
   s += dhead('TOP ROUTES') + '<div class="col" style="gap:8px">' + d.routes.map((r, i) => rtRow(r, i)).join('') + '</div>';
-  s += dhead('TOP AIRPORTS') + '<div class="col" style="gap:8px">' + d.airports.map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt, dpax(r.n), dfare(r), goApt(r.apt))).join('') + '</div>';
+  s += dhead('HUBS AND TOP AIRPORTS') + '<div class="col" style="gap:8px">' + d.airports.map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt + ' · ' + fP(r.n / T.n) + ' of its passengers start or end here', dpax(r.n), dfare(r), goApt(r.apt), r.n / T.n)).join('') + '</div>';
   return s + foot + '</div>';
 }
 function aboutView(v) {
-  const h = DOM.data.home; domGet('home', '/api/dom/home');
+  const h = DOM.data.home; domGet('home', '/api/dom/home'); invLoad();
   const span = h ? ymL(h.months[0].ym) + ' to ' + ymL(h.last) : 'the latest 14 months';
   const P = (t) => '<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#2B4059">' + t + '</p>';
   const card = (eye, title, body) => '<div class="card" style="padding:16px"><div class="eye">' + eye + '</div><div class="grot" style="font-size:19px;margin:4px 0 10px">' + title + '</div>' + body + '</div>';
@@ -808,6 +834,7 @@ function aboutView(v) {
     card('DOMESTIC', 'DB1C ticket sample', P('Published by the same DOT office. It is a 40% sample of tickets for travel inside the United States, reported by airlines each month.') + P('Period shown: ' + esc(span) + '. Rankings and totals use the latest 12 months.') + P('It counts passengers from the airport where the trip starts to the airport where it ends, connections included. Passenger numbers here are estimates: the sample count multiplied by 2.5. Revenue is fare revenue before taxes, estimated the same way.') + P('Fares are one way, before taxes. Tickets with no fare, such as award tickets, and the top 0.5% of amounts are left out of fare averages. A route appears only in months with at least 40 sampled tickets. Route rankings leave out airport pairs under 50 miles apart and pairs where most tickets carry no fare.')) +
     card('FARE CHECK', 'Same ticket sample, one month', P('The fare check compares what you paid with tickets from August 2026 on the 500 busiest domestic routes, taxes included.')) +
     card('GOOD TO KNOW', 'Limits of these numbers', P('The two sources count different things, so an airport or airline total in International is not comparable with its total in Domestic.') + P('Figures can differ from what airlines and airports publish themselves. Aviation Genius is not affiliated with the Department of Transportation.')) +
+    '<div class="eye" style="margin-top:8px">YOUR INVITES</div>' + (INV && INV.code ? '<div class="card" style="padding:16px"><div class="mut" style="font-size:12px">Your invite code</div><div class="mono" style="font-size:26px;font-weight:600;letter-spacing:1px;margin-top:4px">' + esc(INV.code) + '</div><div class="mut" style="font-size:13px;margin-top:6px">' + (INV.unlimited ? 'No limit on this code. ' + INV.used + ' used so far.' : INV.left + ' of 5 invites left.') + '</div>' + (INV.unlimited || INV.left > 0 ? '<button class="cta" style="margin-top:12px;width:100%" ' + on(invShare) + '>Share an invite</button>' : '') + (invMsg ? '<div class="mut" style="font-size:12px;margin-top:8px;word-break:break-all">' + esc(invMsg) + '</div>' : '') + '</div>' : '<div class="card mut" style="font-size:13px">' + (INV && INV.fail ? 'Your invite code could not be loaded. Enter the app again from the entry screen to get one.' : 'Loading…') + '</div>') +
     '<div class="eye" style="margin-top:8px">MORE</div>' +
     '<button style="' + link + '" ' + on(() => { wtab = null; v.goPro(); }) + '><span>Plans</span><span class="mut">›</span></button>' +
     '<button style="' + link + '" ' + on(() => { fbKind = 'issue'; fbOpen = true; fbSent = false; render(); }) + '><span>Report an issue</span><span class="mut">›</span></button>' +
@@ -852,6 +879,8 @@ function render() {
   });
 }
 comp = new Component();
+const MONTHKEY = new Date().toISOString().slice(0, 7);
+try { const sv = JSON.parse(store.get('ag_pulls') || 'null'); if (sv) { comp.state = comp.state || {}; if (sv.m === MONTHKEY) comp.state.viewed = sv.v || []; comp.state.bought = sv.b || 0; if (sv.p) comp.state.premium = true; } } catch (e) {}
 render();
 </script>
 </body>

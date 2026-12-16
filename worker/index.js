@@ -13,26 +13,40 @@ export default {
     if (request.method === 'GET' && url.pathname.startsWith('/api/dom/')) return domestic(url, env);
     if (request.method === 'GET' && url.pathname.startsWith('/api/voice/')) return voice(url, env);
     if (request.method === 'GET' && url.pathname === '/api/report') return report(url, env);
+    if (request.method === 'GET' && url.pathname === '/api/invites') return invites(url, env);
     if (request.method !== 'POST') return json({ ok: false }, 405);
     let body = {};
     try { body = await request.json(); } catch (e) {}
     const now = new Date().toISOString();
 
     if (url.pathname === '/api/access') {
+      // Invite only. A new email address needs a valid invite code; a known one gets back in with the email alone.
       const email = clean(body.email, 160).toLowerCase();
-      const answer = clean(body.answer, 120);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !answer) return json({ ok: false }, 400);
-      const contact = body.contact === true ? 1 : 0;
-      // One row per email address. The contact choice and its date follow the latest entry.
-      await env.DB.prepare(
-        `INSERT INTO users (email, referrer, contact, contact_at, policy, created_at, last_seen)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?4)
-         ON CONFLICT(email) DO UPDATE SET referrer = ?2, contact = ?3, contact_at = ?4, policy = ?5, last_seen = ?4`
-      ).bind(email, answer, contact, now, clean(body.policy, 20)).run();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ ok: false, reason: 'email' }, 400);
+      const contact = body.contact === true ? 1 : 0, policy = clean(body.policy, 20), device = clean(body.device, 40);
+      let user = await env.DB.prepare('SELECT email, code FROM users WHERE email = ?').bind(email).first();
+      if (user) {
+        await env.DB.prepare('UPDATE users SET contact = ?, contact_at = ?, policy = ?, last_seen = ? WHERE email = ?').bind(contact, now, policy, now, email).run();
+      } else {
+        const code = clean(body.code, 24).toUpperCase().replace(/\s+/g, '');
+        if (!code) return json({ ok: false, reason: 'code' }, 403);
+        const founder = await env.DB.prepare("SELECT v FROM settings WHERE k = 'founder_code'").first();
+        let referrer = 'Founder code';
+        if (!founder || founder.v !== code) {
+          const inviter = await env.DB.prepare('SELECT email FROM users WHERE code = ?').bind(code).first();
+          if (!inviter) return json({ ok: false, reason: 'code' }, 403);
+          const used = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(code).first();
+          if (used.n >= INVITES) return json({ ok: false, reason: 'used' }, 403);
+          referrer = inviter.email;
+        }
+        await env.DB.prepare('INSERT INTO users (email, referrer, contact, contact_at, policy, created_at, last_seen, invited_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(email, referrer, contact, now, policy, now, now, code).run();
+        user = { email, code: null };
+      }
+      const own = user.code || await giveCode(env, email);
       // Link this browser's usage code to the email address, for per-person usage reports.
-      const device = clean(body.device, 40);
       if (device) await env.DB.prepare('INSERT INTO devices (device, email, linked_at) VALUES (?1, ?2, ?3) ON CONFLICT(device) DO UPDATE SET email = ?2, linked_at = ?3').bind(device, email, now).run();
-      return json({ ok: true });
+      return json({ ok: true, code: own });
     }
     if (url.pathname === '/api/events') {
       const device = clean(body.device, 40);
@@ -155,4 +169,35 @@ async function report(url, env) {
   out.feedback = (await all('SELECT f.kind, f.message, f.page, f.created_at, f.voice_id, v.secs voice_seconds, d.email FROM feedback f LEFT JOIN voice v ON v.id = f.voice_id LEFT JOIN devices d ON d.device = f.device WHERE f.created_at >= ? ORDER BY f.created_at', since))
     .map((r) => ({ ...r, voice_link: r.voice_id ? url.origin + '/api/voice/' + r.voice_id : null, voice_id: undefined }));
   return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+}
+
+// ---- invites ----
+const INVITES = 5;
+async function giveCode(env, email) {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let t = 0; t < 5; t++) {
+    const b = crypto.getRandomValues(new Uint8Array(8));
+    const code = Array.from(b, (x, i) => (i === 4 ? '-' : '') + abc[x % abc.length]).join('');
+    try { await env.DB.prepare('UPDATE users SET code = ? WHERE email = ? AND code IS NULL').bind(code, email).run(); } catch (e) { continue; }
+    const row = await env.DB.prepare('SELECT code FROM users WHERE email = ?').bind(email).first();
+    if (row && row.code) return row.code;
+  }
+  return null;
+}
+// A signed-in browser asks for its own invite code and how many invites are left.
+async function invites(url, env) {
+  const device = clean(url.searchParams.get('device'), 40);
+  const d = device && await env.DB.prepare('SELECT email FROM devices WHERE device = ?').bind(device).first();
+  if (!d) return json({ ok: false }, 404);
+  const u = await env.DB.prepare('SELECT email, code FROM users WHERE email = ?').bind(d.email).first();
+  if (!u) return json({ ok: false }, 404);
+  const owner = await env.DB.prepare("SELECT v FROM settings WHERE k = 'owner_email'").first();
+  if (owner && owner.v.split(',').includes(u.email)) {
+    const f = await env.DB.prepare("SELECT v FROM settings WHERE k = 'founder_code'").first();
+    const used = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(f ? f.v : '').first();
+    return new Response(JSON.stringify({ ok: true, code: f ? f.v : null, unlimited: true, used: used.n }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+  const code = u.code || await giveCode(env, u.email);
+  const used = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(code).first();
+  return new Response(JSON.stringify({ ok: true, code, used: used.n, left: Math.max(0, INVITES - used.n) }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
