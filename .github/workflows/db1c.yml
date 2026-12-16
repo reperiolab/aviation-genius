@@ -8,6 +8,9 @@ on:
         description: "'latest' for the newest month, 'all' for every month, or months separated by commas (YYYYMM)"
         required: true
         default: "latest"
+concurrency:
+  group: db1c-load
+  cancel-in-progress: false
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -36,6 +39,12 @@ jobs:
             if [ "$WANT" != "all" ] && ! echo ",$WANT," | grep -q ",$ym,"; then continue; fi
             rm -rf out && python pipeline/db1c_month.py "$ym" "$rel" out
             for f in out/*.sql; do
-              npx --yes wrangler d1 execute aviation-genius-access --remote --yes --file "$f"
+              ok=0
+              for try in 1 2 3 4 5 6 7 8; do
+                if npx --yes wrangler d1 execute aviation-genius-access --remote --yes --file "$f"; then ok=1; break; fi
+                echo "Load of $f did not go through (attempt $try), waiting 30 seconds"
+                sleep 30
+              done
+              [ "$ok" = "1" ] || { echo "Giving up on $f"; exit 1; }
             done
           done
