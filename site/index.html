@@ -4,36 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#EAF3FA">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%23EAF3FA'/><path d='M12 98L40 70l18 14 24-30' fill='none' stroke='%230A5CA8' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/><g fill='%23D7263D' transform='translate(56 -8) rotate(40 30 30) scale(0.56)'><path d='M60 10c5 0 7 8 7 16v62c0 6-3 14-7 14s-7-8-7-14V26c0-8 2-16 7-16z'/><path d='M53 44L12 72v10l41-12zM67 44l41 28v10L67 70z'/><path d='M53 88L36 100v7l17-5zM67 88l17 12v7l-17-5z'/></g></svg>">
+<meta name="theme-color" content="#121417">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='26' fill='%23121417'/><rect x='14' y='74' width='18' height='30' rx='3' fill='%232EE6A6'/><rect x='38' y='56' width='18' height='48' rx='3' fill='%232EE6A6'/><rect x='62' y='68' width='18' height='36' rx='3' fill='%232EE6A6'/><g fill='%23FF4D4D' transform='translate(52 -6) rotate(45 30 30) scale(0.52)'><path d='M60 10c5 0 7 8 7 16v62c0 6-3 14-7 14s-7-8-7-14V26c0-8 2-16 7-16z'/><path d='M53 44L12 72v10l41-12zM67 44l41 28v10L67 70z'/><path d='M53 88L36 100v7l17-5zM67 88l17 12v7l-17-5z'/></g></svg>">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aviation Genius">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Aviation Genius</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#F4F9FD}
+html,body{margin:0;height:100%;background:#0C0E11}
 *{box-sizing:border-box}
 button,input{font:inherit}
 button{cursor:pointer}
-#app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;position:relative;overflow:hidden;background:#EAF3FA;color:#0B2545;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+#app{max-width:480px;margin:0 auto;height:100vh;height:100dvh;position:relative;overflow:hidden;background:#121417;color:#F2F4F7;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column}
 .scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 20px;display:flex;flex-direction:column;gap:14px}
 .scroll::-webkit-scrollbar{display:none}
 .mono{font-family:'JetBrains Mono',monospace}.grot{font-family:'Space Grotesk',sans-serif;font-weight:700}
-.col{display:flex;flex-direction:column}.eye{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;color:#0A5CA8}
-.mut{color:#5A6E85}.card{background:#FFFFFF;border:1px solid #C9DCEB;border-radius:14px;padding:14px}
-.pill{white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 10px;border-radius:999px;background:#FFFFFF;border:1px solid #C9DCEB}
-.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #C9DCEB;background:#FFFFFF;color:#0B2545;font-size:13px}
-.row{text-align:left;background:#FFFFFF;border:1px solid #C9DCEB;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;color:#0B2545;width:100%}
-.dash{min-height:48px;border-radius:14px;border:1px dashed #9DB9D1;background:#FFFFFF;color:#0B2545;font-size:13px;padding:10px 14px;text-align:left}
-.cta{min-height:50px;border:0;border-radius:14px;background:#0A5CA8;color:#FFFFFF;font-weight:600;font-size:15px}
-.ghost{min-height:48px;border-radius:14px;border:1px solid #0A5CA8;background:transparent;color:#0A5CA8;font-size:13px}
-.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #C9DCEB;background:#FFFFFF;padding:6px 8px calc(10px + env(safe-area-inset-bottom))}
+.col{display:flex;flex-direction:column}.eye{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;color:#2EE6A6}
+.mut{color:#9BA3AE}.card{background:#1B1E23;border:1px solid #2E333B;border-radius:14px;padding:14px}
+.pill{white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 10px;border-radius:999px;background:#1B1E23;border:1px solid #2E333B}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #2E333B;background:#1B1E23;color:#F2F4F7;font-size:13px}
+.row{text-align:left;background:#1B1E23;border:1px solid #2E333B;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;color:#F2F4F7;width:100%}
+.dash{min-height:48px;border-radius:14px;border:1px dashed #3E444E;background:#1B1E23;color:#F2F4F7;font-size:13px;padding:10px 14px;text-align:left}
+.cta{min-height:50px;border:0;border-radius:14px;background:#2EE6A6;color:#0B1210;font-weight:600;font-size:15px}
+.ghost{min-height:48px;border-radius:14px;border:1px solid #2EE6A6;background:transparent;color:#2EE6A6;font-size:13px}
+.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border-top:1px solid #2E333B;background:#1B1E23;padding:0 8px calc(8px + env(safe-area-inset-bottom))}
 .nav button{min-height:52px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
 h1{margin:4px 0 0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:32px;letter-spacing:-.6px;line-height:1.1}
 .kv{display:flex;justify-content:space-between;gap:12px;font-family:'JetBrains Mono',monospace;font-size:13px}
-.sheet{position:absolute;inset:0;background:rgba(11,37,69,.45);display:flex;align-items:flex-end}
-.sheet>div{width:100%;background:#FFFFFF;border-top:1.5px solid #0A5CA8;border-radius:22px 22px 0 0;padding:22px 20px 26px;display:flex;flex-direction:column;gap:12px}
-.gate{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:20px 28px 28px;overflow:auto}.chk{display:flex;gap:12px;align-items:flex-start;font-size:13px;line-height:1.45;color:#2B4059;min-height:44px}.chk input{min-height:0;width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:#0A5CA8}.err{color:#C43D1F;font-size:13px;margin:0;min-height:0}.err:empty{display:none}.pp{font-size:13px;line-height:1.55;color:#2B4059}.pp summary{color:#0A5CA8;min-height:44px;display:flex;align-items:center;cursor:pointer}.pp h3{font-size:13px;color:#0B2545;margin:14px 0 4px}.pp p{margin:0 0 8px}.pp .note{color:#5A6E85}.cta:disabled{opacity:.6}
-.gate input{min-height:52px;border-radius:14px;border:1px solid #9DB9D1;background:#FFFFFF;color:#0B2545;padding:0 16px;font-size:16px}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end}
+.sheet>div{width:100%;background:#1B1E23;border-top:1.5px solid #2EE6A6;border-radius:22px 22px 0 0;padding:22px 20px 26px;display:flex;flex-direction:column;gap:12px}
+.gate{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;padding:20px 28px 28px;overflow:auto}.chk{display:flex;gap:12px;align-items:flex-start;font-size:13px;line-height:1.45;color:#C9CED6;min-height:44px}.chk input{min-height:0;width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:#2EE6A6}.err{color:#FF7A7A;font-size:13px;margin:0;min-height:0}.err:empty{display:none}.pp{font-size:13px;line-height:1.55;color:#C9CED6}.pp summary{color:#2EE6A6;min-height:44px;display:flex;align-items:center;cursor:pointer}.pp h3{font-size:13px;color:#F2F4F7;margin:14px 0 4px}.pp p{margin:0 0 8px}.pp .note{color:#9BA3AE}.cta:disabled{opacity:.6}
+.gate input{min-height:52px;border-radius:14px;border:1px solid #3E444E;background:#1B1E23;color:#F2F4F7;padding:0 16px;font-size:16px}
 </style>
 </head>
 <body>
@@ -180,10 +186,10 @@ function charts(t, id) {
   if (ok.length) {
     const hi = Math.max.apply(null, ok), lo = Math.min.apply(null, ok), base = Math.min(0.4, Math.min.apply(null, ok.concat(lf0.filter((x) => x != null))) - 0.1);
     out.push({ line: true, title: 'LOAD FACTOR', right: 'LOW ' + MONTHS[lf.indexOf(lo)] + ' ' + Math.round(100 * lo) + '% · HIGH ' + MONTHS[lf.indexOf(hi)] + ' ' + Math.round(100 * hi) + '%', aria: 'Load factor by month, January to December', vals: lf.map((x) => x == null ? 'no flights' : fP(x)), yoy: lf.map((x, k) => x == null || lf0[k] == null ? '' : ((x - lf0[k]) >= 0 ? '+' : '') + ((x - lf0[k]) * 100).toFixed(1) + ' pts'),
-      bars: lf.map((x, k) => ({ ph: lf0[k] == null ? null : Math.max(4, Math.round(100 * (Math.min(lf0[k], 1) - base) / (1 - base))), h: x == null ? 0 : Math.max(4, Math.round(100 * (Math.min(x, 1) - base) / (1 - base))), c: x === hi ? '#0A5CA8' : x === lo ? '#E4572E' : '#5FA8E0', t: x == null ? '' : String(Math.round(100 * x)) })) });
+      bars: lf.map((x, k) => ({ ph: lf0[k] == null ? null : Math.max(4, Math.round(100 * (Math.min(lf0[k], 1) - base) / (1 - base))), h: x == null ? 0 : Math.max(4, Math.round(100 * (Math.min(x, 1) - base) / (1 - base))), c: x === hi ? '#2EE6A6' : x === lo ? '#FF4D4D' : '#7FB7FF', t: x == null ? '' : String(Math.round(100 * x)) })) });
   }
   const mx = Math.max.apply(null, m.p);
-  if (mx > 0) out.push({ title: 'PASSENGERS', right: 'PEAK ' + MONTHS[m.p.indexOf(mx)] + ' ' + fM(mx), aria: 'Passengers by month, January to December', vals: m.p.map((x) => fN(x)), yoy: m.p.map((x, k) => pctCh(x, o.p[k])), bars: m.p.map((x, k) => ({ ph: o.p[k] > 0 ? Math.min(100, Math.round(100 * o.p[k] / mx)) : null, h: x ? Math.max(4, Math.round(100 * x / mx)) : 0, c: x === mx ? '#0A5CA8' : '#5FA8E0', t: '' })) });
+  if (mx > 0) out.push({ title: 'PASSENGERS', right: 'PEAK ' + MONTHS[m.p.indexOf(mx)] + ' ' + fM(mx), aria: 'Passengers by month, January to December', vals: m.p.map((x) => fN(x)), yoy: m.p.map((x, k) => pctCh(x, o.p[k])), bars: m.p.map((x, k) => ({ ph: o.p[k] > 0 ? Math.min(100, Math.round(100 * o.p[k] / mx)) : null, h: x ? Math.max(4, Math.round(100 * x / mx)) : 0, c: x === mx ? '#2EE6A6' : '#7FB7FF', t: '' })) });
   return out.reverse();
 }
 const LABEL = {};
@@ -327,9 +333,9 @@ class Component extends DCLogic {
     const viewed = s.viewed || [];
     const stack = s.stack || [];
     const cur = stack.length ? stack[stack.length - 1] : { k: 'hub' };
-    const on = '#0A5CA8', off = '#5A6E85';
+    const on = '#2EE6A6', off = '#9BA3AE';
     const open = (k) => () => this.setState({ sheet: k });
-    const FREE = 50, bonus = s.bonus || 0, bought = s.bought || 0, allowance = FREE + bonus + bought, left = Math.max(0, allowance - viewed.length);
+    const FREE = 150, bonus = s.bonus || 0, bought = s.bought || 0, allowance = FREE + bonus + bought, left = Math.max(0, allowance - viewed.length);
     const push = (page) => () => {
       const next = { tab: 'explore', stack: stack.concat([page]), shown: 30, q: '' };
       if (page.k === 'ent') {
@@ -390,7 +396,7 @@ class Component extends DCLogic {
         isRoute = true;
         const r = D.rts[id], mon = r.slice(3), mx = Math.max.apply(null, mon);
         peak = MONTHS[mon.indexOf(mx)];
-        bars = mon.map((m) => ({ h: Math.max(4, Math.round(100 * m / mx)), c: m === mx ? '#0A5CA8' : '#5FA8E0' }));
+        bars = mon.map((m) => ({ h: Math.max(4, Math.round(100 * m / mx)), c: m === mx ? '#2EE6A6' : '#7FB7FF' }));
       }
       rows.push(head('KEY FACTS'));
       pf.facts.forEach((x) => rows.push(stat(x[0], x[1])));
@@ -408,9 +414,9 @@ class Component extends DCLogic {
     const Q = question(qn);
     const okOpt = Q.opts.filter((o) => o.ok)[0];
     const options = Q.opts.map((o) => {
-      let border = '#C9DCEB', color = '#0B2545', mark = '';
-      if (qpick && o.ok) { border = '#0A5CA8'; color = '#0A5CA8'; mark = 'Correct answer'; }
-      else if (qpick === o.label) { border = '#E4572E'; color = '#E4572E'; mark = 'Your pick'; }
+      let border = '#2E333B', color = '#F2F4F7', mark = '';
+      if (qpick && o.ok) { border = '#2EE6A6'; color = '#2EE6A6'; mark = 'Correct answer'; }
+      else if (qpick === o.label) { border = '#FF4D4D'; color = '#FF4D4D'; mark = 'Your pick'; }
       return { label: o.label, border, color, mark, pick: () => { if (!qpick) this.setState({ qpick: o.label, score: score + (o.ok ? 1 : 0), qdone: qdone + 1, qstreak: o.ok ? qstreak + 1 : 0, bonus: o.ok && bonus < 5 ? bonus + 1 : bonus, won: o.ok && bonus < 5 }); } };
     });
     const fsel = s.fsel == null ? -1 : s.fsel, fquery = s.fquery || '', ftrip = s.ftrip || 'rt', fcar = s.fcar || '', famt = s.famt || '', fchk = s.fchk || 0;
@@ -424,7 +430,7 @@ class Component extends DCLogic {
       });
     } else {
       fr = FD.routes[fsel];
-      fareChips = [['', 'All airlines']].concat(fr.car.map((c) => [c[0], cname(c[0])])).map((c) => ({ label: c[1], bd: fcar === c[0] ? '#0A5CA8' : '#C9DCEB', fg: fcar === c[0] ? '#0A5CA8' : '#5A6E85', pick: () => this.setState({ fcar: c[0] }) }));
+      fareChips = [['', 'All airlines']].concat(fr.car.map((c) => [c[0], cname(c[0])])).map((c) => ({ label: c[1], bd: fcar === c[0] ? '#2EE6A6' : '#2E333B', fg: fcar === c[0] ? '#2EE6A6' : '#9BA3AE', pick: () => this.setState({ fcar: c[0] }) }));
       const carRow = fr.car.filter((c) => c[0] === fcar)[0];
       const q = carRow ? carRow[2] : fr.q, step = carRow ? 10 : 5, med = carRow ? q[4] : q[9];
       if (fchk > 0) {
@@ -433,7 +439,7 @@ class Component extends DCLogic {
           head: pct < 50 ? 'You paid less than ' + (100 - pct) + '% of passengers' : pct > 50 ? 'You paid more than ' + pct + '% of passengers' : 'You paid the median fare',
           sub: '$' + fN(leg) + ' per direction' + (carRow ? ' on ' + cname(fcar) : '') + '. Median: $' + med + '.',
           pos: Math.max(2, Math.min(98, pct)), low: '$' + (carRow ? q[0] : q[1]), mid: '$' + med, high: '$' + (carRow ? q[8] : q[17]),
-          color: pct <= 50 ? '#0A5CA8' : '#E4572E'
+          color: pct <= 50 ? '#2EE6A6' : '#FF4D4D'
         };
       }
       PWL.forEach((p) => { const x = fr.pw[p[0]]; if (x) fareCtx.push({ k: p[1], v: '$' + x[2] + ' median' }); });
@@ -443,11 +449,11 @@ class Component extends DCLogic {
       fareAir = fr.car.map((c) => ({ title: cname(c[0]), sub: fP(c[1] / fr.n) + ' of passengers', v1: '$' + c[2][4], v2: 'median', can: CARIDX[c[0]] != null, go: CARIDX[c[0]] != null ? ent('al', CARIDX[c[0]]) : () => {} }));
     }
     const sheets = {
-      limit: ['Out of pulls this month', 'You have used your free profile pulls. Buy a pack, earn pulls in the quiz, or go Unlimited.'],
+      limit: ['Out of pulls this month', 'You have used your 150 pulls for this month. Each correct quiz answer earns 1 more, up to 5 a day. Pulls reset at the start of each month.'],
       od: ['O&D composition of this leg', 'Local versus connecting passengers, and the true origins and destinations on board. Planned for domestic routes with DB1C.'],
       history: ['Multi-year history', 'Seats, passengers and load factor over 5 years or more.'],
       compare: ['Compare side by side', 'Two airlines, airports or routes next to each other on every metric.'],
-      freeze: ['Streak freeze', 'Unlimited members keep their streak when they miss a day, twice a month.']
+      freeze: ['Streak freeze', 'Keep your streak when you miss a day, twice a month.']
     };
     const sh = sheets[s.sheet] || null, isLimit = s.sheet === 'limit';
     return {
@@ -459,10 +465,10 @@ class Component extends DCLogic {
       fareTitle: fr ? fr.a + ' – ' + fr.b : '', fareSub: fr ? fcity(fr.a) + ' – ' + fcity(fr.b) + ' · ' + fN(fr.mi) + ' mi' : '',
       fareBack: () => this.setState({ fsel: -1, fchk: 0, famt: '' }),
       tripRt: () => this.setState({ ftrip: 'rt' }), tripOw: () => this.setState({ ftrip: 'ow' }),
-      rtBg: ftrip === 'rt' ? '#0A5CA8' : 'transparent', rtFg: ftrip === 'rt' ? '#FFFFFF' : '#5A6E85', owBg: ftrip === 'ow' ? '#0A5CA8' : 'transparent', owFg: ftrip === 'ow' ? '#FFFFFF' : '#5A6E85',
+      rtBg: ftrip === 'rt' ? '#2EE6A6' : 'transparent', rtFg: ftrip === 'rt' ? '#0B1210' : '#9BA3AE', owBg: ftrip === 'ow' ? '#2EE6A6' : 'transparent', owFg: ftrip === 'ow' ? '#0B1210' : '#9BA3AE',
       fareChips, famt, setFamt: (e) => this.setState({ famt: e && e.target ? e.target.value : '' }),
       fareCheck: () => { const v = parseFloat(String(famt).replace(/[^0-9.]/g, '')); if (v > 0) this.setState({ fchk: v }); },
-      fareHas: !!fres, fres: fres || { head: '', sub: '', pos: 50, low: '', mid: '', high: '', color: '#0A5CA8' }, fareCtx, fareAir,
+      fareHas: !!fres, fres: fres || { head: '', sub: '', pos: 50, low: '', mid: '', high: '', color: '#2EE6A6' }, fareCtx, fareAir,
       goExplore: () => this.setState({ tab: 'explore', stack: [], sheet: null, q: '' }), goPlay: () => this.setState({ tab: 'play', sheet: null }), goPro: () => this.setState({ tab: 'pro', sheet: null }),
       cExplore: tab === 'explore' ? on : off, cPlay: tab === 'play' ? on : off, cPro: tab === 'pro' ? on : off,
       planLabel: premium ? 'Unlimited' : left + ' pulls',
@@ -482,12 +488,12 @@ class Component extends DCLogic {
       scoreLine: 'Score ' + score + ' of ' + qdone + ' · streak ' + qstreak,
       openOd: open('od'), openHistory: open('history'), openCompare: open('compare'), openFreeze: open('freeze'),
       sheetOpen: !!sh, sheetTitle: sh ? sh[0] : '',
-      sheetEyebrow: isLimit ? 'PULLS' : 'UNLIMITED PLAN',
-      sheetBody: sh ? (premium && s.sheet !== 'od' ? 'Included in Unlimited. This view arrives once more data is loaded.' : sh[1]) : '',
-      sheetCtaLabel: isLimit ? 'Buy 50 pulls · $3' : premium ? 'OK' : 'Try Unlimited free for 7 days',
-      sheetCta: isLimit ? () => this.setState({ sheet: null, bought: bought + 50 }) : () => this.setState({ sheet: null, premium: true }),
-      hasAlt: isLimit, altLabel: 'Go Unlimited · $8 a month', sheetAlt: () => this.setState({ sheet: null, premium: true }),
-      sheetNote: isLimit ? 'Or earn 1 pull for each correct quiz answer' : premium ? 'Unlimited active' : 'Then $8 a month or $60 a year. Cancel any time.',
+      sheetEyebrow: isLimit ? 'PULLS' : 'PLANNED',
+      sheetBody: sh ? sh[1] : '',
+      sheetCtaLabel: isLimit ? 'Play the quiz for more pulls' : 'OK',
+      sheetCta: isLimit ? () => { wtab = null; this.setState({ sheet: null, tab: 'play' }); } : () => this.setState({ sheet: null }),
+      hasAlt: false, altLabel: '', sheetAlt: () => this.setState({ sheet: null }),
+      sheetNote: isLimit ? 'Nothing is charged in this preview.' : 'Not built yet. Paid plans are to be decided.',
       closeSheet: () => this.setState({ sheet: null }),
       usePass: () => this.setState({ pass: true }), passLabel: s.pass ? 'Pass active · 24h left' : 'Activate pass',
       startTrial: () => this.setState({ premium: true }), trialLabel: premium ? 'Unlimited active' : 'Try free for 7 days'
@@ -499,18 +505,21 @@ const esc = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</
 let H = [];
 const on = (fn) => { H.push(fn); return 'onclick="__h(' + (H.length - 1) + ')"'; };
 let ACX = null;
-function tapFx() {
+const SOUNDS = [['soft', 'Soft click'], ['tap', 'Quiet tap'], ['pop', 'Bubble pop'], ['ding', 'Cabin ding'], ['0', 'Off']];
+const soundNow = () => { const v = store.get('ag_sound'); return v === '0' ? '0' : SOUNDS.some((x) => x[0] === v) ? v : 'soft'; };
+function playSound(kind) {
   try {
-    if (navigator.vibrate) navigator.vibrate(8);
-    if (store.get('ag_sound') === '0') return;
+    if (kind === '0') return;
     ACX = ACX || new (window.AudioContext || window.webkitAudioContext)();
     if (ACX.state === 'suspended') ACX.resume();
-    const o = ACX.createOscillator(), g = ACX.createGain(), t = ACX.currentTime;
-    o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.03);
-    g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-    o.connect(g); g.connect(ACX.destination); o.start(t); o.stop(t + 0.05);
+    const t = ACX.currentTime, tone = (type, f0, f1, at, dur, vol) => { const o = ACX.createOscillator(), g = ACX.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + at); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + at + dur * 0.7); g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur); o.connect(g); g.connect(ACX.destination); o.start(t + at); o.stop(t + at + dur + 0.02); };
+    if (kind === 'soft') tone('triangle', 1500, 900, 0, 0.045, 0.05);
+    else if (kind === 'pop') tone('sine', 520, 180, 0, 0.09, 0.12);
+    else if (kind === 'ding') { tone('sine', 932, 932, 0, 0.55, 0.16); tone('sine', 1864, 1864, 0, 0.3, 0.03); tone('sine', 740, 740, 0.42, 0.8, 0.16); tone('sine', 1480, 1480, 0.42, 0.4, 0.03); }
+    else { const n = Math.floor(ACX.sampleRate * 0.03), buf = ACX.createBuffer(1, n, ACX.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3); const src = ACX.createBufferSource(), f = ACX.createBiquadFilter(), g = ACX.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1.2; g.gain.value = 0.35; src.connect(f); f.connect(g); g.connect(ACX.destination); src.start(t); }
   } catch (e) {}
 }
+function tapFx() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} playSound(soundNow()); }
 window.__h = (i) => { tapFx(); if (H[i]) H[i](); };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let admitted = !!store.get('ag_reg2');
@@ -562,11 +571,11 @@ function fbSend() {
   fbSent = true; fbAudio = null; fbText = ''; fbErr = ''; render();
 }
 function fbSheet() {
-  const quiet = 'min-height:46px;border:0;background:transparent;color:#5A6E85;font-size:14px';
+  const quiet = 'min-height:46px;border:0;background:transparent;color:#9BA3AE;font-size:14px';
   let h = '<div class="sheet"><div><div class="eye">' + (fbKind === 'issue' ? 'REPORT AN ISSUE' : 'FEEDBACK') + '</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + (fbSent ? 'Thank you' : fbKind === 'issue' ? 'What went wrong?' : 'What should be better?') + '</div>';
-  if (fbSent) return h + '<div style="font-size:14px;line-height:1.5;color:#2B4059">Your note is saved and will be read.</div><button ' + on(fbClose) + ' style="' + quiet + '">Close</button></div></div>';
-  h += '<label for="fbt" class="mut" style="font-size:12px">' + (fbKind === 'issue' ? 'A wrong number, a page that does not load, anything broken' : 'A missing stat, a wrong number, an idea, anything') + '</label><textarea id="fbt" maxlength="1000" rows="3" style="border-radius:14px;border:1px solid #9DB9D1;background:#EAF3FA;color:#0B2545;padding:12px 14px;font:inherit;font-size:16px;resize:none">' + esc(fbText) + '</textarea>';
-  if (fbRec) h += '<button class="ghost" style="border-color:#E4572E;color:#E4572E;font-weight:600;font-size:14px" ' + on(() => { if (fbRec && fbRec.state === 'recording') fbRec.stop(); }) + '>● Recording. Tap to stop</button>';
+  if (fbSent) return h + '<div style="font-size:14px;line-height:1.5;color:#C9CED6">Your note is saved and will be read.</div><button ' + on(fbClose) + ' style="' + quiet + '">Close</button></div></div>';
+  h += '<label for="fbt" class="mut" style="font-size:12px">' + (fbKind === 'issue' ? 'A wrong number, a page that does not load, anything broken' : 'A missing stat, a wrong number, an idea, anything') + '</label><textarea id="fbt" maxlength="1000" rows="3" style="border-radius:14px;border:1px solid #3E444E;background:#121417;color:#F2F4F7;padding:12px 14px;font:inherit;font-size:16px;resize:none">' + esc(fbText) + '</textarea>';
+  if (fbRec) h += '<button class="ghost" style="border-color:#FF4D4D;color:#FF4D4D;font-weight:600;font-size:14px" ' + on(() => { if (fbRec && fbRec.state === 'recording') fbRec.stop(); }) + '>● Recording. Tap to stop</button>';
   else if (fbAudio) h += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px"><span>Voice note recorded, ' + fbAudio.secs + ' s</span><button class="btn" ' + on(() => { fbAudio = null; render(); }) + '>Remove</button></div>';
   else h += '<button class="ghost" style="font-size:14px" ' + on(fbStart) + '>' + svg('mic') + ' Or record a voice note, up to 1 minute</button>';
   if (fbErr) h += '<p class="err">' + esc(fbErr) + '</p>';
@@ -607,8 +616,8 @@ const ICON = {
 };
 const svg = (k) => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[k] + '</svg>';
 function header(v) {
-  return '<div style="padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 120 120" style="flex:none"><path d="M12 98L40 70l18 14 24-30" fill="none" stroke="#0A5CA8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></path><g fill="#D7263D" transform="translate(56 -8) rotate(40 30 30) scale(0.56)"><path d="M60 10c5 0 7 8 7 16v62c0 6-3 14-7 14s-7-8-7-14V26c0-8 2-16 7-16z"></path><path d="M53 44L12 72v10l41-12zM67 44l41 28v10L67 70z"></path><path d="M53 88L36 100v7l17-5zM67 88l17 12v7l-17-5z"></path></g></svg><div class="col" style="gap:2px"><div class="grot" style="font-size:19px;letter-spacing:-.2px">Aviation Genius</div><div class="mono" style="font-size:9px;letter-spacing:.4px;white-space:nowrap;color:#0A5CA8">' + (v ? esc(v.dataTag) : 'US DOT DATA') + '</div></div></div>' +
-    (v ? '<div style="display:flex;gap:8px"><div class="pill" style="color:#0A5CA8">Streak 7</div><button class="pill" ' + on(() => { wtab = null; v.goPro(); }) + ' style="color:#0A5CA8;min-height:32px">' + esc(v.planLabel) + '</button></div>' : '') + '</div>';
+  return '<div style="padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 120 120" style="flex:none"><rect x="14" y="74" width="18" height="30" rx="3" fill="#2EE6A6"></rect><rect x="38" y="56" width="18" height="48" rx="3" fill="#2EE6A6"></rect><rect x="62" y="68" width="18" height="36" rx="3" fill="#2EE6A6"></rect><g fill="#FF4D4D" transform="translate(52 -6) rotate(45 30 30) scale(0.52)"><path d="M60 10c5 0 7 8 7 16v62c0 6-3 14-7 14s-7-8-7-14V26c0-8 2-16 7-16z"></path><path d="M53 44L12 72v10l41-12zM67 44l41 28v10L67 70z"></path><path d="M53 88L36 100v7l17-5zM67 88l17 12v7l-17-5z"></path></g></svg><div class="col" style="gap:2px"><div class="grot" style="font-size:19px;letter-spacing:-.2px">Aviation Genius</div><div class="mono" style="font-size:9px;letter-spacing:.4px;white-space:nowrap;color:#2EE6A6">' + (v ? esc(v.dataTag) : 'US DOT DATA') + '</div></div></div>' +
+    (v ? '<div style="display:flex;gap:8px"><button class="pill" ' + on(() => { wtab = null; v.goPro(); }) + ' style="color:#2EE6A6;min-height:32px">' + esc(v.planLabel) + '</button></div>' : '') + '</div>';
 }
 function gate() {
   const el = document.getElementById('app');
@@ -643,7 +652,7 @@ const OPEN = {};
 const chartTap = (title) => on(() => { OPEN[title] = !OPEN[title]; render(); });
 function chartTable(title, rows) {
   if (!OPEN[title]) return '<div class="mut" style="margin-top:8px;font-size:11px;text-align:center">Tap to see the numbers</div>';
-  return '<div class="col" style="margin-top:10px;border-top:1px solid #C9DCEB;padding-top:8px;gap:5px">' + rows.map((r) => '<div class="kv" style="font-size:12px"><span class="mut">' + esc(r[0]) + '</span><span>' + esc(r[1]) + (r[2] ? ' <span style="color:' + (r[2].charAt(0) === '-' ? '#E4572E' : '#0A5CA8') + '">' + esc(r[2]) + '</span>' : '') + '</span></div>').join('') + '</div>';
+  return '<div class="col" style="margin-top:10px;border-top:1px solid #2E333B;padding-top:8px;gap:5px">' + rows.map((r) => '<div class="kv" style="font-size:12px"><span class="mut">' + esc(r[0]) + '</span><span>' + esc(r[1]) + (r[2] ? ' <span style="color:' + (r[2].charAt(0) === '-' ? '#FF4D4D' : '#2EE6A6') + '">' + esc(r[2]) + '</span>' : '') + '</span></div>').join('') + '</div>';
 }
 function lineSvg(bars, step) {
   const W = step || 25;
@@ -651,33 +660,33 @@ function lineSvg(bars, step) {
   const Y0 = (b) => 70 - 44 * (b.ph - mn) / Math.max(1, mx - mn), pv = bars.map((b, i) => b.ph != null ? (W / 2 + i * W) + ',' + Y0(b) : null).filter(Boolean);
   const X = (i) => W / 2 + i * W, Y = (b) => 70 - 44 * (b.h - mn) / Math.max(1, mx - mn);
   let seg = [], path = '';
-  bars.forEach((b, i) => { if (b.t) seg.push(X(i) + ',' + Y(b)); if (!b.t || i === bars.length - 1) { if (seg.length > 1) path += '<polyline points="' + seg.join(' ') + '" fill="none" stroke="#5FA8E0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>'; seg = []; } });
-  return '<svg viewBox="0 0 300 84" width="100%" height="84" preserveAspectRatio="none" style="display:block">' + (pv.length > 1 ? '<polyline points="' + pv.join(' ') + '" fill="none" stroke="#0B2545" stroke-width="1.2" stroke-dasharray="3 3" opacity=".55"></polyline>' : '') + path + bars.map((b, i) => b.t ? '<circle cx="' + X(i) + '" cy="' + Y(b) + '" r="' + (b.c === '#5FA8E0' ? 3 : 4.5) + '" fill="' + b.c + '"></circle><text x="' + X(i) + '" y="' + (Y(b) - 8) + '" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#2B4059">' + b.t + '</text>' : '').join('') + '</svg>';
+  bars.forEach((b, i) => { if (b.t) seg.push(X(i) + ',' + Y(b)); if (!b.t || i === bars.length - 1) { if (seg.length > 1) path += '<polyline points="' + seg.join(' ') + '" fill="none" stroke="#7FB7FF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>'; seg = []; } });
+  return '<svg viewBox="0 0 300 84" width="100%" height="84" preserveAspectRatio="none" style="display:block">' + (pv.length > 1 ? '<polyline points="' + pv.join(' ') + '" fill="none" stroke="#F2F4F7" stroke-width="1.2" stroke-dasharray="3 3" opacity=".55"></polyline>' : '') + path + bars.map((b, i) => b.t ? '<circle cx="' + X(i) + '" cy="' + Y(b) + '" r="' + (b.c === '#7FB7FF' ? 3 : 4.5) + '" fill="' + b.c + '"></circle><text x="' + X(i) + '" y="' + (Y(b) - 8) + '" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#C9CED6">' + b.t + '</text>' : '').join('') + '</svg>';
 }
 function explore(v) {
   let h = '<div class="col" style="gap:12px">';
   if (v.canBack) h += '<div style="display:flex;align-items:center;justify-content:space-between"><button class="btn" ' + on(v.back) + '>← Back</button><div class="mono mut" style="font-size:11px">' + esc(v.depth) + '</div><button class="btn" ' + on(v.goExplore) + '>Home</button></div>';
   h += '<div><div class="eye">' + esc(v.eyebrow) + '</div><h1>' + esc(v.title) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(v.sub) + '</div></div>';
-  if (v.isHub) h += '<input id="sq" value="' + esc(v.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airline, airport, aircraft, country" style="min-height:48px;border-radius:14px;border:1px solid #9DB9D1;background:#FFFFFF;color:#0B2545;padding:0 16px;font-size:16px">';
-  if (v.hasSummary) h += '<div style="font-size:15px;line-height:1.5;color:#2B4059">' + esc(v.summary) + '</div>';
+  if (v.isHub) h += '<input id="sq" value="' + esc(v.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airline, airport, aircraft, country" style="min-height:48px;border-radius:14px;border:1px solid #3E444E;background:#1B1E23;color:#F2F4F7;padding:0 16px;font-size:16px">';
+  if (v.hasSummary) h += '<div style="font-size:15px;line-height:1.5;color:#C9CED6">' + esc(v.summary) + '</div>';
   if (v.hasKpi) h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + v.kpis.map((k) => '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">' + esc(k.k) + '</div><div class="mono" style="margin-top:6px;font-weight:600;font-size:24px">' + esc(k.v) + '</div></div>').join('') + '</div>';
-  if (v.yoy) h += '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">YEAR OVER YEAR · ' + esc(v.yoy.label) + '</div><div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + v.yoy.cells.map((x) => '<div><div class="mono" style="font-size:19px;font-weight:600;color:' + (x[1].charAt(0) === '-' ? '#E4572E' : '#0A5CA8') + '">' + esc(x[1] || 'n/a') + '</div><div class="mut" style="font-size:11px;margin-top:2px">' + x[0] + '</div></div>').join('') + '</div></div>';
-  if (v.hasChips) h += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + v.chips.map((c) => '<button ' + on(c.go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #0A5CA8;background:transparent;color:#0A5CA8;font-size:12px">' + esc(c.label) + ' ›</button>').join('') + '</div>';
-  (v.mcharts || []).forEach((c) => { h += '<div class="card" role="button" tabindex="0" ' + chartTap(c.title) + '><div class="mut" style="display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.6px"><span>' + esc(c.title) + '</span><span style="text-align:right">' + esc(c.right) + '</span></div><div role="img" aria-label="' + esc(c.aria) + '" style="margin-top:12px;height:84px;display:flex;align-items:flex-end;gap:5px">' + (c.line ? lineSvg(c.bars) : c.bars.map((m) => '<div style="flex:1;height:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px">' + (m.ph != null ? '<div style="position:absolute;left:-1px;right:-1px;bottom:' + Math.round(m.ph * 0.82) + '%;height:2px;background:#0B2545"></div>' : '') + (m.t ? '<span class="mono" style="font-size:9px;color:#2B4059">' + m.t + '</span>' : '') + '<div style="width:100%;height:' + Math.round(m.h * 0.82) + '%;background:' + m.c + ';border-radius:3px"></div></div>').join('')) + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + MONTHS[0] + '</span><span class="mut">Dark marks: a year earlier</span><span>' + MONTHS[11] + '</span></div>' + chartTable(c.title, D.per.labels.map((m, i) => [m, c.vals[i], c.yoy[i]])) + '</div>'; });
+  if (v.yoy) h += '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">YEAR OVER YEAR · ' + esc(v.yoy.label) + '</div><div style="margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + v.yoy.cells.map((x) => '<div><div class="mono" style="font-size:19px;font-weight:600;color:' + (x[1].charAt(0) === '-' ? '#FF4D4D' : '#2EE6A6') + '">' + esc(x[1] || 'n/a') + '</div><div class="mut" style="font-size:11px;margin-top:2px">' + x[0] + '</div></div>').join('') + '</div></div>';
+  if (v.hasChips) h += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + v.chips.map((c) => '<button ' + on(c.go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #2EE6A6;background:transparent;color:#2EE6A6;font-size:12px">' + esc(c.label) + ' ›</button>').join('') + '</div>';
+  (v.mcharts || []).forEach((c) => { h += '<div class="card" role="button" tabindex="0" ' + chartTap(c.title) + '><div class="mut" style="display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.6px"><span>' + esc(c.title) + '</span><span style="text-align:right">' + esc(c.right) + '</span></div><div role="img" aria-label="' + esc(c.aria) + '" style="margin-top:12px;height:84px;display:flex;align-items:flex-end;gap:5px">' + (c.line ? lineSvg(c.bars) : c.bars.map((m) => '<div style="flex:1;height:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px">' + (m.ph != null ? '<div style="position:absolute;left:-1px;right:-1px;bottom:' + Math.round(m.ph * 0.82) + '%;height:2px;background:#F2F4F7"></div>' : '') + (m.t ? '<span class="mono" style="font-size:9px;color:#C9CED6">' + m.t + '</span>' : '') + '<div style="width:100%;height:' + Math.round(m.h * 0.82) + '%;background:' + m.c + ';border-radius:3px"></div></div>').join('')) + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + MONTHS[0] + '</span><span class="mut">Dark marks: a year earlier</span><span>' + MONTHS[11] + '</span></div>' + chartTable(c.title, D.per.labels.map((m, i) => [m, c.vals[i], c.yoy[i]])) + '</div>'; });
   h += '<div class="col" style="gap:8px">' + v.rows.map((r) => {
-    if (r.isHead) return '<div style="margin-top:10px;min-height:30px;display:flex;justify-content:space-between;align-items:center"><div class="eye">' + esc(r.title) + '</div>' + (r.hasMore ? '<button ' + on(r.go) + ' style="min-height:44px;padding:0 4px;border:0;background:transparent;color:#0A5CA8;font-size:12px">' + esc(r.moreLabel) + ' ›</button>' : '') + '</div>';
+    if (r.isHead) return '<div style="margin-top:10px;min-height:30px;display:flex;justify-content:space-between;align-items:center"><div class="eye">' + esc(r.title) + '</div>' + (r.hasMore ? '<button ' + on(r.go) + ' style="min-height:44px;padding:0 4px;border:0;background:transparent;color:#2EE6A6;font-size:12px">' + esc(r.moreLabel) + ' ›</button>' : '') + '</div>';
     if (r.isStat) return '<div class="kv" style="padding:2px"><span class="mut">' + esc(r.title) + '</span><span style="text-align:right">' + esc(r.v1) + '</span></div>';
     if (r.isMore) return '<button class="ghost" ' + on(r.go) + '>' + esc(r.title) + '</button>';
-    return '<button class="row" ' + (r.fill != null ? 'style="background:linear-gradient(90deg,#0A5CA82E ' + Math.round(100 * Math.min(1, r.fill)) + '%,#FFFFFF ' + Math.round(100 * Math.min(1, r.fill)) + '%)" ' : '') + on(r.go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(r.rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#0A5CA8">' + esc(r.v2) + '</span></span></button>';
+    return '<button class="row" ' + (r.fill != null ? 'style="background:linear-gradient(90deg,#2EE6A62E ' + Math.round(100 * Math.min(1, r.fill)) + '%,#1B1E23 ' + Math.round(100 * Math.min(1, r.fill)) + '%)" ' : '') + on(r.go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(r.rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#2EE6A6">' + esc(r.v2) + '</span></span></button>';
   }).join('') + '</div>';
-  if (v.isRoute) h += '<button class="dash" ' + on(v.openOd) + '>O&amp;D composition of this leg<br><span class="mut" style="font-size:12px">Local and connecting passengers · planned, Unlimited</span></button>';
-  if (v.isEntity) h += '<button class="dash" style="text-align:center" ' + on(v.openHistory) + '>Multi-year history · Unlimited</button>';
-  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div><button ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#0A5CA8;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#5A6E85;font-size:12px">Privacy policy</button></div>';
+  if (v.isRoute) h += '<button class="dash" ' + on(v.openOd) + '>O&amp;D composition of this leg<br><span class="mut" style="font-size:12px">Local and connecting passengers · planned</span></button>';
+  if (v.isEntity) h += '<button class="dash" style="text-align:center" ' + on(v.openHistory) + '>Multi-year history · planned</button>';
+  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div><button ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#2EE6A6;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#9BA3AE;font-size:12px">Privacy policy</button></div>';
   return h;
 }
 function faresView(v) {
-  const INP = 'min-height:52px;border-radius:14px;border:1px solid #9DB9D1;background:#FFFFFF;color:#0B2545;padding:0 16px;font-size:16px';
-  const rowBtn = (r, fn) => '<button class="row" ' + on(fn) + '><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#0A5CA8">' + esc(r.v2) + '</span></span></button>';
+  const INP = 'min-height:52px;border-radius:14px;border:1px solid #3E444E;background:#1B1E23;color:#F2F4F7;padding:0 16px;font-size:16px';
+  const rowBtn = (r, fn) => '<button class="row" ' + on(fn) + '><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#2EE6A6">' + esc(r.v2) + '</span></span></button>';
   let h = '<div class="col" style="gap:12px">';
   if (v.farePick) {
     h += '<div><div class="eye">FARE CHECK · US DOMESTIC</div><h1 style="font-size:30px">Did you get a good fare?</h1><div class="mut" style="margin-top:6px;font-size:13px">Pick your route, enter what you paid, and see where it falls among real tickets.</div></div>';
@@ -688,12 +697,12 @@ function faresView(v) {
     const seg = 'min-height:44px;border:0;border-radius:9px;font-weight:600;font-size:13px';
     h += '<button class="btn" style="align-self:flex-start" ' + on(v.fareBack) + '>← All routes</button>';
     h += '<div><div class="eye">FARE CHECK</div><h1 style="font-size:40px;letter-spacing:-1px">' + esc(v.fareTitle) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(v.fareSub) + '</div></div>';
-    h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#FFFFFF;border:1px solid #C9DCEB;border-radius:12px;padding:4px"><button ' + on(v.tripRt) + ' style="' + seg + ';background:' + v.rtBg + ';color:' + v.rtFg + '">Round trip</button><button ' + on(v.tripOw) + ' style="' + seg + ';background:' + v.owBg + ';color:' + v.owFg + '">One way</button></div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#1B1E23;border:1px solid #2E333B;border-radius:12px;padding:4px"><button ' + on(v.tripRt) + ' style="' + seg + ';background:' + v.rtBg + ';color:' + v.rtFg + '">Round trip</button><button ' + on(v.tripOw) + ' style="' + seg + ';background:' + v.owBg + ';color:' + v.owFg + '">One way</button></div>';
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + v.fareChips.map((c) => '<button ' + on(c.pick) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid ' + c.bd + ';background:transparent;color:' + c.fg + ';font-size:13px">' + esc(c.label) + '</button>').join('') + '</div>';
     h += '<input id="fai" value="' + esc(v.famt) + '" inputmode="decimal" aria-label="Total paid in dollars" autocomplete="off" placeholder="Total paid, taxes included, e.g. 412" style="' + INP + '">';
     h += '<button class="cta" ' + on(v.fareCheck) + '>Check my fare</button>';
-    if (v.fareHas) { const f = v.fres; h += '<div class="card" style="border:1.5px solid ' + f.color + ';padding:16px"><div class="grot" style="font-size:24px;line-height:1.15;color:' + f.color + '">' + esc(f.head) + '</div><div style="margin-top:6px;font-size:13px;color:#2B4059">' + esc(f.sub) + '</div><div style="margin-top:16px;position:relative;height:10px;background:#C9DCEB;border-radius:5px"><div style="position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:' + f.color + ';border:3px solid #EAF3FA;left:' + f.pos + '%"></div></div><div class="mono mut" style="margin-top:10px;display:flex;justify-content:space-between;font-size:11px"><span>low ' + esc(f.low) + '</span><span>median ' + esc(f.mid) + '</span><span>high ' + esc(f.high) + '</span></div></div>'; }
-    h += '<div class="eye" style="margin-top:6px">WHAT PEOPLE PAID, PER DIRECTION</div><div class="col" style="background:#F4F9FD;border:1px solid #C9DCEB;border-radius:14px;padding:14px;gap:8px">' + v.fareCtx.map((n) => '<div class="kv"><span class="mut">' + esc(n.k) + '</span><span style="text-align:right">' + esc(n.v) + '</span></div>').join('') + '</div>';
+    if (v.fareHas) { const f = v.fres; h += '<div class="card" style="border:1.5px solid ' + f.color + ';padding:16px"><div class="grot" style="font-size:24px;line-height:1.15;color:' + f.color + '">' + esc(f.head) + '</div><div style="margin-top:6px;font-size:13px;color:#C9CED6">' + esc(f.sub) + '</div><div style="margin-top:16px;position:relative;height:10px;background:#2E333B;border-radius:5px"><div style="position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:' + f.color + ';border:3px solid #121417;left:' + f.pos + '%"></div></div><div class="mono mut" style="margin-top:10px;display:flex;justify-content:space-between;font-size:11px"><span>low ' + esc(f.low) + '</span><span>median ' + esc(f.mid) + '</span><span>high ' + esc(f.high) + '</span></div></div>'; }
+    h += '<div class="eye" style="margin-top:6px">WHAT PEOPLE PAID, PER DIRECTION</div><div class="col" style="background:#0C0E11;border:1px solid #2E333B;border-radius:14px;padding:14px;gap:8px">' + v.fareCtx.map((n) => '<div class="kv"><span class="mut">' + esc(n.k) + '</span><span style="text-align:right">' + esc(n.v) + '</span></div>').join('') + '</div>';
     h += '<div class="eye" style="margin-top:6px">BY AIRLINE</div><div class="col" style="gap:8px">' + v.fareAir.map((r) => rowBtn(r, r.go)).join('') + '</div>';
     h += '<div class="mut" style="font-size:12px;line-height:1.5">Compared with tickets reported to the DOT for August 2026 (DB1C, a 40% sample), taxes included, per direction. Round trips are halved. Award and zero-fare tickets are excluded. Your entry is saved anonymously to improve the stats.</div>';
   }
@@ -701,24 +710,21 @@ function faresView(v) {
 }
 function play(v) {
   let h = '<div class="col" style="gap:14px"><div><div class="eye">' + esc(v.quizEyebrow) + '</div><h1 style="font-size:25px;letter-spacing:-.4px;line-height:1.2">' + esc(v.quizTitle) + '</h1><div class="mono mut" style="margin-top:8px;font-size:12px">' + esc(v.scoreLine) + '</div></div>';
-  if (v.hasClues) h += '<div class="col" style="background:#F4F9FD;border:1px solid #C9DCEB;border-radius:14px;padding:14px;gap:8px">' + v.clues.map((n) => '<div class="kv"><span class="mut">' + esc(n.k) + '</span><span>' + esc(n.v) + '</span></div>').join('') + '</div>';
-  h += '<div class="col" style="gap:10px">' + v.options.map((o) => '<button ' + on(o.pick) + ' class="grot" style="min-height:56px;padding:8px 14px;border-radius:14px;background:#FFFFFF;border:1.5px solid ' + o.border + ';color:' + o.color + ';font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left"><span>' + esc(o.label) + '</span><span style="font-family:Inter,sans-serif;font-weight:500;font-size:11px">' + esc(o.mark) + '</span></button>').join('') + '</div>';
-  if (v.isCorrect) h += '<div style="border-radius:14px;padding:12px 14px;background:#E3F1FB;border:1px solid #0A5CA8;font-size:14px;line-height:1.45">' + esc(v.winLine) + ' ' + esc(v.fact) + '</div>';
-  if (v.isWrong) h += '<div style="border-radius:14px;padding:12px 14px;background:#FDECE6;border:1px solid #E4572E;font-size:14px;line-height:1.45">Not this one. ' + esc(v.fact) + '</div>';
+  if (v.hasClues) h += '<div class="col" style="background:#0C0E11;border:1px solid #2E333B;border-radius:14px;padding:14px;gap:8px">' + v.clues.map((n) => '<div class="kv"><span class="mut">' + esc(n.k) + '</span><span>' + esc(n.v) + '</span></div>').join('') + '</div>';
+  h += '<div class="col" style="gap:10px">' + v.options.map((o) => '<button ' + on(o.pick) + ' class="grot" style="min-height:56px;padding:8px 14px;border-radius:14px;background:#1B1E23;border:1.5px solid ' + o.border + ';color:' + o.color + ';font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left"><span>' + esc(o.label) + '</span><span style="font-family:Inter,sans-serif;font-weight:500;font-size:11px">' + esc(o.mark) + '</span></button>').join('') + '</div>';
+  if (v.isCorrect) h += '<div style="border-radius:14px;padding:12px 14px;background:#12261F;border:1px solid #2EE6A6;font-size:14px;line-height:1.45">' + esc(v.winLine) + ' ' + esc(v.fact) + '</div>';
+  if (v.isWrong) h += '<div style="border-radius:14px;padding:12px 14px;background:#2A1512;border:1px solid #FF4D4D;font-size:14px;line-height:1.45">Not this one. ' + esc(v.fact) + '</div>';
   if (v.answered) h += '<button class="cta" ' + on(v.nextQ) + '>Next question</button><button class="ghost" style="font-size:14px" ' + on(v.openLink) + '>' + esc(v.linkLabel) + ' ›</button>';
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Level 4 · Dispatcher</span><span class="mono mut">1,240 / 1,500 XP</span></div><div style="margin-top:10px;height:8px;background:#C9DCEB;border-radius:4px"><div style="width:83%;height:8px;background:#0A5CA8;border-radius:4px"></div></div><div class="mut" style="margin-top:8px;font-size:12px">Each correct answer earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div></div>';
-  h += '<button class="dash" style="text-align:center" ' + on(v.openFreeze) + '>Missed a day? Streak freeze · Unlimited</button></div>';
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Level 4 · Dispatcher</span><span class="mono mut">1,240 / 1,500 XP</span></div><div style="margin-top:10px;height:8px;background:#2E333B;border-radius:4px"><div style="width:83%;height:8px;background:#2EE6A6;border-radius:4px"></div></div><div class="mut" style="margin-top:8px;font-size:12px">Each correct answer earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div></div>';
+  h += '<button class="dash" style="text-align:center" ' + on(v.openFreeze) + '>Missed a day? Streak freeze · planned</button></div>';
   return h;
 }
 function tiers(v) {
-  const top = (name, price) => '<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="grot" style="font-size:18px">' + name + '</span><span class="mono" style="font-size:15px">' + price + '</span></div>';
   const body = (x) => '<div class="mut" style="margin-top:6px;font-size:13px;line-height:1.5">' + x + '</div>';
-  const pack = 'min-height:56px;font-weight:600;font-size:14px;border-radius:12px';
-  return '<div class="col" style="gap:12px"><div><h1 style="margin:0;font-size:30px">Pay for what you use</h1><div class="mono" style="margin-top:6px;font-size:12px;color:#0A5CA8">' + esc(v.pullsLine) + '</div></div>' +
-    '<div class="card">' + top('Free', '50 pulls / month') + body('One pull opens one profile. Rankings, search and quizzes are always free. Each correct quiz answer earns 1 pull, up to 5 a day.') + '</div>' +
-    '<div class="card"><div class="grot" style="font-size:18px">Pull packs</div>' + body('Buy more when you run out. Packs do not expire.') + '<div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="ghost" style="' + pack + '" ' + on(v.buy50) + '>50 pulls · $3</button><button class="ghost" style="' + pack + '" ' + on(v.buy200) + '>200 pulls · $9</button></div></div>' +
-    '<div class="card" style="border:1.5px solid #0A5CA8">' + top('Unlimited', '$8 / month') + '<div style="margin-top:2px;font-size:12px;color:#0A5CA8">or $60 a year · 7-day free trial</div>' + body('No pull limit, plus multi-year history, O&amp;D composition, comparisons, alerts and streak freeze') + '<button class="cta" style="margin-top:12px;width:100%;min-height:46px;font-size:14px;border-radius:12px" ' + on(v.startTrial) + '>' + esc(v.trialLabel) + '</button></div>' +
-    '<div class="card">' + top('Pro', '$40 / month') + body('Custom dashboards, CSV export, API access, everything in Unlimited') + '<button class="ghost" style="margin-top:12px;width:100%;min-height:46px;font-weight:600;font-size:14px;border-radius:12px" ' + on(v.openCompare) + '>Go Pro</button></div></div>';
+  return '<div class="col" style="gap:12px"><div><div class="eye">PLANS</div><h1 style="margin:0;font-size:30px">Free during the preview</h1><div class="mono" style="margin-top:6px;font-size:12px;color:#2EE6A6">' + esc(v.pullsLine) + '</div></div>' +
+    '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="grot" style="font-size:18px">Free</span><span class="mono" style="font-size:15px">150 pulls / month</span></div>' + body('One pull opens one profile, in International or Domestic. Rankings, search, the fare check and quizzes do not use pulls. Each correct quiz answer earns 1 pull, up to 5 a day.') + '</div>' +
+    '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="grot" style="font-size:18px">Paid plans</span><span class="mono" style="font-size:15px">TBD</span></div>' + body('To be decided. Nothing is charged in this preview, and there is nothing to buy yet.') + '</div>' +
+    '<button class="ghost" ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + '>Tell us what you would pay for</button></div>';
 }
 // ---- Domestic and About screens ----
 let wtab = null; // null = screens driven by the component (International, fare check, Play, Plans); 'dom' or 'about'
@@ -738,7 +744,7 @@ function dyoy(months, lf) {
   const pairs = months.filter((m) => by[String(+m.ym - 100)]).slice(-1);
   if (!pairs.length) return '';
   const prev = pairs.map((m) => by[String(+m.ym - 100)]), S = (a, f) => a.reduce((t, r) => t + (r[f] || 0), 0);
-  const ch = (a, b) => b > 0 ? (a / b - 1) * 100 : null, fmt = (x) => x == null ? 'n/a' : (x >= 0 ? '+' : '') + x.toFixed(1) + '%', col = (x) => x == null ? '#5A6E85' : x >= 0 ? '#0A5CA8' : '#E4572E';
+  const ch = (a, b) => b > 0 ? (a / b - 1) * 100 : null, fmt = (x) => x == null ? 'n/a' : (x >= 0 ? '+' : '') + x.toFixed(1) + '%', col = (x) => x == null ? '#9BA3AE' : x >= 0 ? '#2EE6A6' : '#FF4D4D';
   const L = {}; (lf || []).forEach((r) => { if (r.s > 0) L[r.ym] = r.p / r.s; });
   const l1 = L[pairs[0].ym], l0 = L[prev[0].ym], lfd = l1 != null && l0 != null ? (l1 - l0) * 100 : null;
   const rows = [['Passengers', ch(S(pairs, 'n'), S(prev, 'n'))], ['Load factor', lfd, 1], ['Average fare', S(pairs, 'nf') && S(prev, 'nf') ? ch(S(pairs, 'rev') / S(pairs, 'nf'), S(prev, 'rev') / S(prev, 'nf')) : null]];
@@ -753,7 +759,7 @@ function dlf(lf, months) {
   if (!ok.length) return '<div class="card mut" style="font-size:13px;line-height:1.5">LOAD FACTOR<br>No nonstop scheduled flights reported for this one, so there is no load factor.</div>';
   const hi = Math.max.apply(null, ok), lo = Math.min.apply(null, ok), base = Math.min(0.4, Math.min.apply(null, ok.concat(prev.filter((x) => x != null))) - 0.1);
   const H2 = (x) => Math.max(4, Math.round(100 * (Math.min(x, 1) - base) / (1 - base)));
-  const bars = vals.map((x, k) => ({ ph: prev[k] == null ? null : H2(prev[k]), h: x == null ? 0 : H2(x), c: x === hi ? '#0A5CA8' : x === lo ? '#E4572E' : '#5FA8E0', t: x == null ? '' : String(Math.round(100 * x)) }));
+  const bars = vals.map((x, k) => ({ ph: prev[k] == null ? null : H2(prev[k]), h: x == null ? 0 : H2(x), c: x === hi ? '#2EE6A6' : x === lo ? '#FF4D4D' : '#7FB7FF', t: x == null ? '' : String(Math.round(100 * x)) }));
   const rows = months.map((m, k) => [ymL(m.ym), vals[k] == null ? 'no flights' : fP(vals[k]), vals[k] != null && prev[k] != null ? ((vals[k] - prev[k]) >= 0 ? '+' : '') + ((vals[k] - prev[k]) * 100).toFixed(1) + ' pts vs a year earlier' : '']);
   const W = 300 / months.length;
   return '<div class="card" role="button" tabindex="0" ' + chartTap('LOAD FACTOR BY MONTH') + '><div class="mut" style="display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.6px"><span>LOAD FACTOR BY MONTH</span><span style="text-align:right">LOW ' + Math.round(100 * lo) + '% · HIGH ' + Math.round(100 * hi) + '%</span></div><div role="img" aria-label="Load factor by month" style="margin-top:12px;height:84px">' + lineSvg(bars, W) + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + esc(ymL(months[0].ym).toUpperCase()) + '</span><span>Dashes: a year earlier</span><span>' + esc(ymL(months[months.length - 1].ym).toUpperCase()) + '</span></div>' + chartTable('LOAD FACTOR BY MONTH', rows) + '</div>';
@@ -773,22 +779,22 @@ const domPath = (p) => p.k === 'route' ? '/api/dom/route?a=' + p.a + '&b=' + p.b
 const domKey = (p) => !p ? 'home' : p.k === 'route' ? 'route:' + p.a + ':' + p.b : p.k + ':' + p.id;
 function domPush(p) {
   if (p.k !== 'list') {
-    const st = comp.state || {}, viewed = st.viewed || [], key = 'dom:' + domKey(p), allowance = 50 + (st.bonus || 0) + (st.bought || 0);
+    const st = comp.state || {}, viewed = st.viewed || [], key = 'dom:' + domKey(p), allowance = 150 + (st.bonus || 0) + (st.bought || 0);
     if (viewed.indexOf(key) < 0) { if (!st.premium && viewed.length >= allowance) { comp.setState({ sheet: 'limit' }); return; } comp.setState({ viewed: viewed.concat([key]) }); }
   }
   DOM.stack.push(p); DOM.q = ''; track(p.k === 'list' ? 'ranking' : 'profile', 'dom:' + domKey(p)); render(); }
 const goRoute = (x, y) => () => domPush(x < y ? { k: 'route', a: x, b: y } : { k: 'route', a: y, b: x });
 const goApt = (id) => () => domPush({ k: 'airport', id });
 const goCar = (id) => () => domPush({ k: 'carrier', id });
-const drow = (rank, title, sub, v1, v2, go, share) => '<button class="row" ' + (share != null ? 'style="background:linear-gradient(90deg,#0A5CA82E ' + Math.round(100 * share) + '%,#FFFFFF ' + Math.round(100 * share) + '%)" ' : '') + on(go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(v1) + '</span><span style="display:block;font-size:12px;color:#0A5CA8">' + esc(v2) + '</span></span></button>';
-const dhead = (title, more, go) => '<div style="margin-top:10px;min-height:30px;display:flex;justify-content:space-between;align-items:center"><div class="eye">' + esc(title) + '</div>' + (more ? '<button ' + on(go) + ' style="min-height:44px;padding:0 4px;border:0;background:transparent;color:#0A5CA8;font-size:12px">' + esc(more) + ' ›</button>' : '') + '</div>';
+const drow = (rank, title, sub, v1, v2, go, share) => '<button class="row" ' + (share != null ? 'style="background:linear-gradient(90deg,#2EE6A62E ' + Math.round(100 * share) + '%,#1B1E23 ' + Math.round(100 * share) + '%)" ' : '') + on(go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(v1) + '</span><span style="display:block;font-size:12px;color:#2EE6A6">' + esc(v2) + '</span></span></button>';
+const dhead = (title, more, go) => '<div style="margin-top:10px;min-height:30px;display:flex;justify-content:space-between;align-items:center"><div class="eye">' + esc(title) + '</div>' + (more ? '<button ' + on(go) + ' style="min-height:44px;padding:0 4px;border:0;background:transparent;color:#2EE6A6;font-size:12px">' + esc(more) + ' ›</button>' : '') + '</div>';
 const dkpi = (ks) => '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + ks.map((k) => '<div class="card"><div class="mut" style="font-size:11px;letter-spacing:.8px">' + esc(k[0]) + '</div><div class="mono" style="margin-top:6px;font-weight:600;font-size:24px">' + esc(k[1]) + '</div></div>').join('') + '</div>';
 function dbars(title, months, val, fmt) {
   const vals = months.map(val), mx = Math.max.apply(null, vals.concat([1]));
   let hi = 0; vals.forEach((x, i) => { if (x > vals[hi]) hi = i; });
   const by = {}; months.forEach((m, i) => { by[m.ym] = vals[i]; });
   const rows = months.map((m, i) => { const p = by[String(+m.ym - 100)]; return [ymL(m.ym), fmt(vals[i]), p > 0 ? (vals[i] >= p ? '+' : '') + ((vals[i] / p - 1) * 100).toFixed(1) + '% vs a year earlier' : '']; });
-  return '<div class="card" role="button" tabindex="0" ' + chartTap(title) + '><div class="mut" style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:.8px"><span>' + esc(title) + '</span><span>PEAK ' + esc(ymL(months[hi].ym).toUpperCase()) + ' · ' + esc(fmt(vals[hi])) + '</span></div><div role="img" aria-label="' + esc(title) + ', ' + esc(ymL(months[0].ym)) + ' to ' + esc(ymL(months[months.length - 1].ym)) + '" style="margin-top:12px;height:72px;display:flex;align-items:flex-end;gap:5px">' + vals.map((x, i) => '<div style="flex:1;height:' + Math.max(3, Math.round(100 * x / mx)) + '%;background:' + (i === hi ? '#0A5CA8' : '#5FA8E0') + ';border-radius:3px"></div>').join('') + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + esc(ymL(months[0].ym).toUpperCase()) + '</span><span>' + esc(ymL(months[months.length - 1].ym).toUpperCase()) + '</span></div>' + chartTable(title, rows) + '</div>';
+  return '<div class="card" role="button" tabindex="0" ' + chartTap(title) + '><div class="mut" style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:.8px"><span>' + esc(title) + '</span><span>PEAK ' + esc(ymL(months[hi].ym).toUpperCase()) + ' · ' + esc(fmt(vals[hi])) + '</span></div><div role="img" aria-label="' + esc(title) + ', ' + esc(ymL(months[0].ym)) + ' to ' + esc(ymL(months[months.length - 1].ym)) + '" style="margin-top:12px;height:72px;display:flex;align-items:flex-end;gap:5px">' + vals.map((x, i) => '<div style="flex:1;height:' + Math.max(3, Math.round(100 * x / mx)) + '%;background:' + (i === hi ? '#2EE6A6' : '#7FB7FF') + ';border-radius:3px"></div>').join('') + '</div><div class="mono mut" style="margin-top:6px;display:flex;justify-content:space-between;font-size:10px"><span>' + esc(ymL(months[0].ym).toUpperCase()) + '</span><span>' + esc(ymL(months[months.length - 1].ym).toUpperCase()) + '</span></div>' + chartTable(title, rows) + '</div>';
 }
 const rtRow = (r, i, v2) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dpax(r.n), v2 || dfare(r), goRoute(r.a, r.b));
 const LISTS = {
@@ -800,8 +806,8 @@ const LISTS = {
   lfLo: ['Weakest load factor routes', (h) => (h.lfr || []).slice().sort((x, y) => x.p / x.s - y.p / y.s).slice(0, 100).map((r, i) => { const q = r.k.split(':'); return drow(String(i + 1), q[0] + ' – ' + q[1], dapt(q[0]) + ' – ' + dapt(q[1]), fP(r.p / r.s), fM(r.s) + ' seats', goRoute(q[0], q[1]), Math.min(1, r.p / r.s)); })],
   carLf: ['Airlines by load factor', (h) => (h.lfc || []).filter((r) => r.s >= 1000000).sort((x, y) => y.p / y.s - x.p / x.s).map((r, i) => drow(String(i + 1), dcar(r.k), r.k + ' · flights it operates itself', fP(r.p / r.s), fM(r.s) + ' seats', h.carriers.some((c) => c.c === r.k) ? goCar(r.k) : () => {}, Math.min(1, r.p / r.s)))],
   aptLf: ['Airports by load factor', (h) => (h.lfa || []).filter((r) => r.s >= 2000000).sort((x, y) => y.p / y.s - x.p / x.s).map((r, i) => drow(String(i + 1), dapt(r.k), r.k, fP(r.p / r.s), fM(r.s) + ' seats', goApt(r.k), Math.min(1, r.p / r.s)))],
-  slaHi: ['Highest adjusted yield', (h) => h.routes.filter((r) => r.n >= 40000 && sla(r) != null).sort((x, y) => sla(y) - sla(x)).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b) + ' · ' + fN(r.mi) + ' mi', sla(r).toFixed(1) + '¢', ordinal(slaPct(h, r)) + ' pct', goRoute(r.a, r.b), slaPct(h, r) / 100))],
-  slaLo: ['Lowest adjusted yield', (h) => h.routes.filter((r) => r.n >= 40000 && sla(r) != null).sort((x, y) => sla(x) - sla(y)).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b) + ' · ' + fN(r.mi) + ' mi', sla(r).toFixed(1) + '¢', ordinal(slaPct(h, r)) + ' pct', goRoute(r.a, r.b), slaPct(h, r) / 100))],
+  slaHi: ['Highest adjusted yield', (h) => h.routes.filter((r) => revOk(r) && sla(r) != null).sort((x, y) => sla(y) - sla(x)).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b) + ' · ' + fN(r.mi) + ' mi · ' + drev(r.rev), sla(r).toFixed(1) + '¢', ordinal(slaPct(h, r)) + ' pct', goRoute(r.a, r.b), slaPct(h, r) / 100))],
+  slaLo: ['Lowest adjusted yield', (h) => h.routes.filter((r) => revOk(r) && sla(r) != null).sort((x, y) => sla(x) - sla(y)).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b) + ' · ' + fN(r.mi) + ' mi · ' + drev(r.rev), sla(r).toFixed(1) + '¢', ordinal(slaPct(h, r)) + ' pct', goRoute(r.a, r.b), slaPct(h, r) / 100))],
   routes: ['Busiest routes', (h) => h.routes.slice(0, 100).map((r, i) => rtRow(r, i))],
   fareHi: ['Highest average fares', (h) => h.routes.filter((r) => r.n >= 40000 && r.nf).sort((x, y) => y.rev / y.nf - x.rev / x.nf).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dfare(r), dpax(r.n), goRoute(r.a, r.b)))],
   fareLo: ['Lowest average fares', (h) => h.routes.filter((r) => r.n >= 40000 && r.nf).sort((x, y) => x.rev / x.nf - y.rev / y.nf).slice(0, 50).map((r, i) => drow(String(i + 1), r.a + ' – ' + r.b, dapt(r.a) + ' – ' + dapt(r.b), dfare(r), dpax(r.n), goRoute(r.a, r.b)))],
@@ -813,8 +819,10 @@ const LISTS = {
 };
 const BANDS = [['All distances', 0, 1e9], ['0–300 mi', 0, 300], ['300–600', 300, 600], ['600–1,000', 600, 1000], ['1,000–1,500', 1000, 1500], ['1,500–2,500', 1500, 2500], ['2,500+', 2500, 1e9]];
 const BANDED = { fareHi: 1, fareLo: 1, fareMi: 1 };
+const REVF = [['$10M+ revenue', 1e7], ['$50M+', 5e7], ['$100M+', 1e8], ['All routes', 0]], REVD = { slaHi: 1, slaLo: 1 };
+const revOk = (r) => r.rev * SCALE >= REVF[DOM.revf || 0][1];
 const inBand = (h) => { const b = BANDS[DOM.band || 0]; return Object.assign({}, h, { routes: h.routes.filter((r) => r.mi >= b[1] && r.mi < b[2]) }); };
-const LISTNOTE = { lfHi: 'Nonstop scheduled flights with at least 20,000 seats in the 12 months. From T-100 Domestic.', lfLo: 'Nonstop scheduled flights with at least 20,000 seats in the 12 months. From T-100 Domestic.', carLf: 'Airlines with at least 1 million seats. Counted by the airline that operates the flight, so regional partners appear under their own names.', aptLf: 'Airports with at least 2 million seats on domestic flights.', slaHi: 'Fare per mile adjusted to a 1,000-mile trip, so short and long routes compare fairly. Routes with at least 100,000 passengers a year. Percentile is against every route shown in Domestic.', slaLo: 'Fare per mile adjusted to a 1,000-mile trip. Routes with at least 100,000 passengers a year.', revHi: 'Fare revenue before taxes, estimated from the ticket sample.', revLo: 'Among routes with at least 100,000 passengers a year. Fare revenue before taxes.', aptRev: 'Fare revenue before taxes on trips that start or end at the airport.', carRev: 'Fare revenue before taxes, estimated from the ticket sample.', fareHi: 'Routes with at least 100,000 passengers a year.', fareLo: 'Routes with at least 100,000 passengers a year.', fareMi: 'Routes with at least 100,000 passengers a year. Cents per mile of nonstop distance.', aptFare: 'Airports with at least 1 million passengers a year.', carFare: 'Airlines with at least 500,000 passengers a year.' };
+const LISTNOTE = { lfHi: 'Nonstop scheduled flights with at least 20,000 seats in the 12 months. From T-100 Domestic.', lfLo: 'Nonstop scheduled flights with at least 20,000 seats in the 12 months. From T-100 Domestic.', carLf: 'Airlines with at least 1 million seats. Counted by the airline that operates the flight, so regional partners appear under their own names.', aptLf: 'Airports with at least 2 million seats on domestic flights.', slaHi: 'Fare per mile adjusted to a 1,000-mile trip, so short and long routes compare fairly. Filter by yearly fare revenue. Percentile is against every route in Domestic.', slaLo: 'Fare per mile adjusted to a 1,000-mile trip. Filter by yearly fare revenue. Percentile is against every route in Domestic.', revHi: 'Fare revenue before taxes, estimated from the ticket sample.', revLo: 'Among routes with at least 100,000 passengers a year. Fare revenue before taxes.', aptRev: 'Fare revenue before taxes on trips that start or end at the airport.', carRev: 'Fare revenue before taxes, estimated from the ticket sample.', fareHi: 'Routes with at least 100,000 passengers a year.', fareLo: 'Routes with at least 100,000 passengers a year.', fareMi: 'Routes with at least 100,000 passengers a year. Cents per mile of nonstop distance.', aptFare: 'Airports with at least 1 million passengers a year.', carFare: 'Airlines with at least 500,000 passengers a year.' };
 function domSearch(h, q0) {
   const q = q0.trim().toUpperCase(); if (q.length < 2) return [];
   const toks = q.split(/[\s\-–,/]+/).filter(Boolean), out = [];
@@ -833,19 +841,19 @@ function domView(v) {
   if (!h) return s + '<div><div class="eye">US DOMESTIC</div><h1>Domestic</h1></div>' + wait('home') + '</div>';
   const period = '12 months to ' + ymL(h.last), y = h.months.slice(-12);
   const rank = (arr, test) => { const i = arr.findIndex(test); return i < 0 ? 0 : i + 1; };
-  const chip = (label, go) => '<button ' + on(go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #0A5CA8;background:transparent;color:#0A5CA8;font-size:12px">' + esc(label) + ' ›</button>';
+  const chip = (label, go) => '<button ' + on(go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #2EE6A6;background:transparent;color:#2EE6A6;font-size:12px">' + esc(label) + ' ›</button>';
   const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes.</div>';
   if (!top) {
     s += '<div><div class="eye">US DOMESTIC · ' + esc(period.toUpperCase()) + '</div><h1>Domestic</h1><div class="mut" style="margin-top:6px;font-size:13px">Where people fly inside the United States and what they pay, from origin to final destination.</div></div>';
-    s += '<input id="dq" value="' + esc(DOM.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airport, airline, or a route like JFK LAX" style="min-height:48px;border-radius:14px;border:1px solid #9DB9D1;background:#FFFFFF;color:#0B2545;padding:0 16px;font-size:16px">';
+    s += '<input id="dq" value="' + esc(DOM.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airport, airline, or a route like JFK LAX" style="min-height:48px;border-radius:14px;border:1px solid #3E444E;background:#1B1E23;color:#F2F4F7;padding:0 16px;font-size:16px">';
     if (DOM.q.trim().length >= 2) { const res = domSearch(h, DOM.q); return s + '<div class="col" style="gap:8px">' + (res.length ? res.join('') : '<div class="mut" style="font-size:13px">No match.</div>') + '</div></div>'; }
     s += dkpi([['PASSENGERS', dpax(dsum(y, 'n'))], ['REVENUE', drev(dsum(y, 'rev'))], ['AVERAGE FARE', dfare({ rev: dsum(y, 'rev'), nf: dsum(y, 'nf') })], ['PASSENGERS PER DAY', fM(dsum(y, 'n') * SCALE / 365)]].concat(lfKpi(h.lf, h.from, h.last))) + dyoy(h.months, h.lf);
     s += dbars('PASSENGERS BY MONTH', h.months, (m) => m.n * SCALE, fM) + dlf(h.lf, h.months) + dbars('AVERAGE FARE BY MONTH', h.months.filter((m) => m.nf), (m) => m.rev / m.nf, (x) => '$' + Math.round(x));
-    s += '<button class="row" style="border-color:#0A5CA8" ' + on(() => { wtab = null; v.goFares(); }) + '><span style="flex:1"><span class="grot" style="display:block;font-size:17px">Did you get a good fare?</span><span class="mut" style="display:block;font-size:12px">Enter what you paid and see where it falls among real tickets</span></span><span style="color:#0A5CA8">›</span></button>';
+    s += '<button class="row" style="border-color:#2EE6A6" ' + on(() => { wtab = null; v.goFares(); }) + '><span style="flex:1"><span class="grot" style="display:block;font-size:17px">Did you get a good fare?</span><span class="mut" style="display:block;font-size:12px">Enter what you paid and see where it falls among real tickets</span></span><span style="color:#2EE6A6">›</span></button>';
     [['revHi', 5], ['revLo', 3], ['lfHi', 3], ['lfLo', 3], ['routes', 5], ['airports', 5], ['aptRev', 3], ['aptLf', 3], ['carriers', 5], ['carRev', 3], ['carLf', 3], ['fareHi', 3], ['fareLo', 3], ['fareMi', 3], ['slaHi', 3], ['slaLo', 3], ['aptFare', 3], ['carFare', 3]].forEach((x) => { const L = LISTS[x[0]]; s += dhead(L[0], 'See all', () => domPush({ k: 'list', id: x[0] })) + '<div class="col" style="gap:8px">' + L[1](h).slice(0, x[1]).join('') + '</div>'; });
     return s + foot + '</div>';
   }
-  if (top.k === 'list') { const L = LISTS[top.id]; return s + '<div><div class="eye">RANKING · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(L[0]) + '</h1>' + (LISTNOTE[top.id] ? '<div class="mut" style="margin-top:6px;font-size:13px">' + LISTNOTE[top.id] + '</div>' : '') + '</div>' + (BANDED[top.id] ? '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">' + BANDS.map((b, i) => '<button ' + on(() => { DOM.band = i; render(); }) + ' style="flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid ' + ((DOM.band || 0) === i ? '#0A5CA8;background:#0A5CA8;color:#FFFFFF' : '#9DB9D1;background:transparent;color:#0B2545') + '">' + b[0] + '</button>').join('') + '</div>' : '') + '<div class="col" style="gap:8px">' + (L[1](BANDED[top.id] ? inBand(h) : h).join('') || '<div class="mut" style="font-size:13px">No route in this distance band has 100,000 passengers a year.</div>') + '</div>' + foot + '</div>'; }
+  if (top.k === 'list') { const L = LISTS[top.id]; return s + '<div><div class="eye">RANKING · ' + esc(period.toUpperCase()) + '</div><h1>' + esc(L[0]) + '</h1>' + (LISTNOTE[top.id] ? '<div class="mut" style="margin-top:6px;font-size:13px">' + LISTNOTE[top.id] + '</div>' : '') + '</div>' + (BANDED[top.id] ? '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">' + BANDS.map((b, i) => '<button ' + on(() => { DOM.band = i; render(); }) + ' style="flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid ' + ((DOM.band || 0) === i ? '#2EE6A6;background:#2EE6A6;color:#0B1210' : '#3E444E;background:transparent;color:#F2F4F7') + '">' + b[0] + '</button>').join('') + '</div>' : '') + (REVD[top.id] ? '<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">' + REVF.map((b, i) => '<button ' + on(() => { DOM.revf = i; render(); }) + ' style="flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid ' + ((DOM.revf || 0) === i ? '#2EE6A6;background:#2EE6A6;color:#0B1210' : '#3E444E;background:transparent;color:#F2F4F7') + '">' + b[0] + '</button>').join('') + '</div>' : '') + '<div class="col" style="gap:8px">' + (L[1](BANDED[top.id] ? inBand(h) : h).join('') || '<div class="mut" style="font-size:13px">No route in this distance band has 100,000 passengers a year.</div>') + '</div>' + foot + '</div>'; }
   const key = domKey(top), d = DOM.data[key];
   domGet(key, domPath(top));
   if (!d) return s + '<div><div class="eye">' + (top.k === 'route' ? 'DOMESTIC ROUTE' : top.k === 'airport' ? 'AIRPORT' : 'AIRLINE') + '</div><h1>' + esc(top.k === 'route' ? top.a + ' – ' + top.b : top.k === 'airport' ? dapt(top.id) : dcar(top.id)) + '</h1></div>' + wait(key) + '</div>';
@@ -855,11 +863,11 @@ function domView(v) {
     const mi = d.months[0].mi, nsn = dsum(m12, 'nsn'), w = [dsum(m12, 'w1'), dsum(m12, 'w2'), dsum(m12, 'w3')], wt = w[0] + w[1] + w[2];
     const rk = rank(h.routes, (r) => r.a === top.a && r.b === top.b), ci = FD.routes.findIndex((r) => (r.a === top.a && r.b === top.b) || (r.a === top.b && r.b === top.a));
     s += '<div><div class="eye">DOMESTIC ROUTE · ' + esc(period.toUpperCase()) + '</div><h1 style="font-size:40px;letter-spacing:-1px">' + esc(top.a + ' – ' + top.b) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(dapt(top.a) + ' – ' + dapt(top.b) + ' · ' + fN(mi) + ' miles nonstop') + '</div></div>';
-    s += dkpi([['PASSENGERS', dpax(T.n)], ['REVENUE', drev(T.rev)], ['AVERAGE FARE', dfare(T)], ['FARE PER MILE', T.nf && mi ? (100 * T.rev / T.nf / mi).toFixed(1) + '¢' : 'n/a'], ['PER DAY EACH WAY', fN(T.n * SCALE / 365 / 2)], ['FLEW NONSTOP', fP(nsn / T.n)], ['ADJUSTED YIELD', sla({ rev: T.rev, nf: T.nf, mi }) == null ? 'n/a' : sla({ rev: T.rev, nf: T.nf, mi }).toFixed(1) + '¢'], ['YIELD PERCENTILE', slaPct(h, { rev: T.rev, nf: T.nf, mi }) == null ? 'n/a' : ordinal(slaPct(h, { rev: T.rev, nf: T.nf, mi }))]].concat(lfKpi(d.lf, d.from, h.last))) + '<button ' + on(() => { wtab = 'about'; ABOUT.page = 'sla'; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#0A5CA8;font-size:13px;text-align:left;padding:0">How adjusted yield and its percentile work ›</button>' + dyoy(d.months, d.lf);
+    s += dkpi([['PASSENGERS', dpax(T.n)], ['REVENUE', drev(T.rev)], ['AVERAGE FARE', dfare(T)], ['FARE PER MILE', T.nf && mi ? (100 * T.rev / T.nf / mi).toFixed(1) + '¢' : 'n/a'], ['PER DAY EACH WAY', fN(T.n * SCALE / 365 / 2)], ['FLEW NONSTOP', fP(nsn / T.n)], ['ADJUSTED YIELD', sla({ rev: T.rev, nf: T.nf, mi }) == null ? 'n/a' : sla({ rev: T.rev, nf: T.nf, mi }).toFixed(1) + '¢'], ['YIELD PERCENTILE', slaPct(h, { rev: T.rev, nf: T.nf, mi }) == null ? 'n/a' : ordinal(slaPct(h, { rev: T.rev, nf: T.nf, mi }))]].concat(lfKpi(d.lf, d.from, h.last))) + '<button ' + on(() => { wtab = 'about'; ABOUT.page = 'sla'; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#2EE6A6;font-size:13px;text-align:left;padding:0">How adjusted yield and its percentile work ›</button>' + dyoy(d.months, d.lf);
     s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (rk ? chip('No. ' + rk + ' busiest route', () => domPush({ k: 'list', id: 'routes' })) : '') + chip(dapt(top.a) + ' ' + top.a, goApt(top.a)) + chip(dapt(top.b) + ' ' + top.b, goApt(top.b)) + '</div>';
     s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + dlf(d.lf, d.months) + fareBars;
     s += dhead('AIRLINE MARKET SHARE') + '<div class="col" style="gap:8px">' + d.carriers.map((r, i) => drow(String(i + 1), dcar(r.c), dpax(r.n) + ' pax · ' + fP(r.nsn / r.n) + ' nonstop', fP(r.n / T.n), dfare(r), REALCAR(r.c) ? goCar(r.c) : () => {}, r.n / T.n)).join('') + '</div>';
-    if (wt) s += dhead('WHEN TICKETS WERE BOUGHT') + '<div class="col" style="background:#F4F9FD;border:1px solid #C9DCEB;border-radius:14px;padding:14px;gap:8px">' + [['0 to 21 days ahead', w[0]], ['22 to 90 days ahead', w[1]], ['91 days or more ahead', w[2]]].map((x) => '<div class="kv"><span class="mut">' + x[0] + '</span><span>' + fP(x[1] / wt) + '</span></div>').join('') + '</div>';
+    if (wt) s += dhead('WHEN TICKETS WERE BOUGHT') + '<div class="col" style="background:#0C0E11;border:1px solid #2E333B;border-radius:14px;padding:14px;gap:8px">' + [['0 to 21 days ahead', w[0]], ['22 to 90 days ahead', w[1]], ['91 days or more ahead', w[2]]].map((x) => '<div class="kv"><span class="mut">' + x[0] + '</span><span>' + fP(x[1] / wt) + '</span></div>').join('') + '</div>';
     if (ci >= 0) s += '<button class="cta" ' + on(() => { wtab = null; comp.setState({ tab: 'fares', fsel: ci, fcar: '', fchk: 0, famt: '', sheet: null }); }) + '>Check a fare you paid on this route</button>';
     return s + foot + '</div>';
   }
@@ -879,17 +887,17 @@ function domView(v) {
   if (rk) s += '<div style="display:flex;gap:8px;flex-wrap:wrap">' + chip('No. ' + rk + ' airline by passengers', () => domPush({ k: 'list', id: 'carriers' })) + '</div>';
   s += dbars('PASSENGERS BY MONTH', d.months, (m) => m.n * SCALE, fM) + dlf(d.lf, d.months) + fareBars;
   s += dhead('TOP ROUTES') + '<div class="col" style="gap:8px">' + d.routes.map((r, i) => rtRow(r, i)).join('') + '</div>';
-  s += dhead('HUBS AND TOP AIRPORTS') + '<div class="col" style="gap:8px">' + d.airports.map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt + ' · ' + fP(r.n / T.n) + ' of its passengers start or end here', dpax(r.n), dfare(r), goApt(r.apt), r.n / T.n)).join('') + '</div>';
+  s += dhead('HUBS AND TOP AIRPORTS') + '<div class="col" style="gap:8px">' + d.airports.map((r, i) => drow(String(i + 1), dapt(r.apt), r.apt + ' · ' + fP(r.n / T.n) + ' of its passengers · ' + dfare(r) + ' average fare', drev(r.rev), dpax(r.n) + ' pax', goApt(r.apt), r.n / T.n)).join('') + '</div>';
   return s + foot + '</div>';
 }
 const ABOUT = { page: null };
 function slaPage() {
-  const P = (t) => '<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:#2B4059">' + t + '</p>';
+  const P = (t) => '<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:#C9CED6">' + t + '</p>';
   const HD = (t) => '<div class="grot" style="font-size:19px;margin:14px 0 8px">' + t + '</div>';
   const h = DOM.data.home; let ex = '';
   if (h) { const pick = (a, b) => h.routes.filter((r) => r.a === a && r.b === b)[0], x = pick('JFK', 'LAX'), y = pick('BOS', 'LGA') || pick('BOS', 'DCA');
     const line = (r) => r ? '<div class="kv" style="font-size:13px"><span class="mut">' + r.a + ' – ' + r.b + ', ' + fN(r.mi) + ' mi</span><span>' + (100 * r.rev / r.nf / r.mi).toFixed(1) + '¢ → ' + sla(r).toFixed(1) + '¢ · ' + ordinal(slaPct(h, r)) + '</span></div>' : '';
-    ex = '<div class="col" style="background:#F4F9FD;border:1px solid #C9DCEB;border-radius:14px;padding:14px;gap:8px;margin-bottom:12px"><div class="kv" style="font-size:11px"><span class="mut">ROUTE</span><span class="mut">YIELD → ADJUSTED · PERCENTILE</span></div>' + line(x) + line(y) + '</div>'; }
+    ex = '<div class="col" style="background:#0C0E11;border:1px solid #2E333B;border-radius:14px;padding:14px;gap:8px;margin-bottom:12px"><div class="kv" style="font-size:11px"><span class="mut">ROUTE</span><span class="mut">YIELD → ADJUSTED · PERCENTILE</span></div>' + line(x) + line(y) + '</div>'; }
   return '<div class="col" style="gap:4px"><button class="btn" style="align-self:flex-start;margin-bottom:8px" ' + on(() => { ABOUT.page = null; render(); }) + '>← About</button><div class="eye">HOW TO READ THE NUMBERS</div><h1 style="font-size:28px">Stage-length adjusted yield</h1>' +
     HD('Yield') + P('Yield is what a passenger pays per mile: the average one-way fare before taxes, divided by the nonstop distance of the route. It is shown in cents per mile.') +
     HD('Why adjust it') + P('Short routes almost always show a higher yield than long ones. Every trip carries costs that do not depend on distance, such as airport handling, boarding and taxi time, so the fare per mile falls as the trip gets longer. Comparing a 200-mile route with a 2,500-mile route on raw yield says more about distance than about how strong the route is.') +
@@ -902,10 +910,10 @@ function aboutView(v) {
   if (ABOUT.page === 'sla') { domGet('home', '/api/dom/home'); return slaPage(); }
   const h = DOM.data.home; domGet('home', '/api/dom/home'); invLoad();
   const span = h ? ymL(h.months[0].ym) + ' to ' + ymL(h.last) : 'the latest 14 months';
-  const P = (t) => '<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#2B4059">' + t + '</p>';
+  const P = (t) => '<p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#C9CED6">' + t + '</p>';
   const card = (eye, title, body) => '<div class="card" style="padding:16px"><div class="eye">' + eye + '</div><div class="grot" style="font-size:19px;margin:4px 0 10px">' + title + '</div>' + body + '</div>';
-  const link = 'min-height:48px;border-radius:14px;border:1px solid #C9DCEB;background:#FFFFFF;color:#0B2545;font-size:14px;text-align:left;padding:0 16px;display:flex;align-items:center;justify-content:space-between;width:100%;text-decoration:none';
-  return '<div class="col" style="gap:12px"><div><div class="eye">ABOUT</div><h1>Aviation Genius</h1><div style="margin-top:10px;font-size:16px;line-height:1.5;color:#0B2545">Aviation Genius is an exploratory project by Reperio.</div></div>' +
+  const link = 'min-height:48px;border-radius:14px;border:1px solid #2E333B;background:#1B1E23;color:#F2F4F7;font-size:14px;text-align:left;padding:0 16px;display:flex;align-items:center;justify-content:space-between;width:100%;text-decoration:none';
+  return '<div class="col" style="gap:12px"><div><div class="eye">ABOUT</div><h1>Aviation Genius</h1><div style="margin-top:10px;font-size:16px;line-height:1.5;color:#F2F4F7">Aviation Genius is an exploratory project by Reperio.</div></div>' +
     '<div class="eye" style="margin-top:8px">DATA SOURCES</div>' +
     card('INTERNATIONAL', 'T-100 International Segment', P('Published by the U.S. Department of Transportation, Bureau of Transportation Statistics. U.S. and foreign airlines report every month what they flew between the United States and other countries.') + P('Period shown: the ' + esc(D.per.title) + ', scheduled passenger flights. Each month is compared with the same month a year earlier.') + P('It counts everyone on board each flight, whatever their final destination. It has seats, passengers, departures and aircraft types. It has no fares.')) +
     card('DOMESTIC', 'DB1C ticket sample', P('Published by the same DOT office. It is a 40% sample of tickets for travel inside the United States, reported by airlines each month.') + P('Period shown: ' + esc(span) + '. Rankings and totals use the latest 12 months. Rankings cover every route with at least 10,000 passengers a year, which is about 94% of all passengers; smaller routes still open from search.') + P('It counts passengers from the airport where the trip starts to the airport where it ends, connections included. Passenger numbers here are estimates: the sample count multiplied by 2.5. Revenue is fare revenue before taxes, estimated the same way.') + P('Fares are one way, before taxes. Tickets with no fare, such as award tickets, and the top 0.5% of amounts are left out of fare averages. A route appears only in months with at least 40 sampled tickets. Route rankings leave out airport pairs under 50 miles apart and pairs where most tickets carry no fare.')) +
@@ -916,7 +924,8 @@ function aboutView(v) {
     '<div class="eye" style="margin-top:8px">YOUR INVITES</div>' + (INV && INV.code ? '<div class="card" style="padding:16px"><div class="mut" style="font-size:12px">Your invite code</div><div class="mono" style="font-size:26px;font-weight:600;letter-spacing:1px;margin-top:4px">' + esc(INV.code) + '</div><div class="mut" style="font-size:13px;margin-top:6px">' + (INV.unlimited ? 'No limit on this code. ' + INV.used + ' used so far.' : INV.left + ' of 5 invites left.') + '</div>' + (INV.unlimited || INV.left > 0 ? '<button class="cta" style="margin-top:12px;width:100%" ' + on(invShare) + '>Share an invite</button>' : '') + (invMsg ? '<div class="mut" style="font-size:12px;margin-top:8px;word-break:break-all">' + esc(invMsg) + '</div>' : '') + '</div>' : '<div class="card mut" style="font-size:13px">' + (INV && INV.fail ? 'Your invite code could not be loaded. Enter the app again from the entry screen to get one.' : 'Loading…') + '</div>') +
     '<div class="eye" style="margin-top:8px">MORE</div>' +
     '<button style="' + link + '" ' + on(() => { wtab = null; v.goPro(); }) + '><span>Plans</span><span class="mut">›</span></button>' +
-    '<button style="' + link + '" ' + on(() => { store.set('ag_sound', store.get('ag_sound') === '0' ? '1' : '0'); render(); }) + '><span>Tap sound</span><span class="mut">' + (store.get('ag_sound') === '0' ? 'Off' : 'On') + '</span></button>' +
+    '<button style="' + link + '" ' + on(() => { const k = SOUNDS.findIndex((x) => x[0] === soundNow()), nx = SOUNDS[(k + 1) % SOUNDS.length]; store.set('ag_sound', nx[0]); render(); }) + '><span>Tap sound</span><span class="mut">' + SOUNDS.filter((x) => x[0] === soundNow())[0][1] + ' · tap to change</span></button>' +
+    '<div class="card" style="font-size:13px;line-height:1.55;color:#C9CED6"><div class="grot" style="font-size:16px;margin-bottom:6px;color:#F2F4F7">Install as an app</div>iPhone or iPad: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open the browser menu, then Install app or Add to Home screen.</div>' +
     '<button style="' + link + '" ' + on(() => { fbKind = 'issue'; fbOpen = true; fbSent = false; render(); }) + '><span>Report an issue</span><span class="mut">›</span></button>' +
     '<button style="' + link + '" ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + '><span>Send feedback</span><span class="mut">›</span></button>' +
     '<button style="' + link + '" ' + on(() => { ppOpen = true; render(); }) + '><span>Privacy policy</span><span class="mut">›</span></button>' +
@@ -940,13 +949,14 @@ function render() {
   const v = comp.renderVals();
   const tabTo = (t) => () => { const was = wtab; if (was !== t) track('tab', t); wtab = t; if (t === 'dom' && was === 'dom') DOM.stack = []; render(); };
   const compTo = (fn) => () => { wtab = null; fn(); };
-  if (wtab === 'dom') v.dataTag = 'DB1C DOMESTIC' + (DOM.data.home ? ' · TO ' + ymL(DOM.data.home.last).toUpperCase() : ''); else if (wtab === 'about') v.dataTag = 'ABOUT';
+  if (wtab === 'dom') v.dataTag = 'DOMESTIC' + (DOM.data.home ? ' · TO ' + ymL(DOM.data.home.last).toUpperCase() : ''); else if (wtab === 'about') v.dataTag = 'ABOUT'; else if (v.isFares) v.dataTag = 'DOMESTIC · FARE CHECK'; else if (v.isPlay) v.dataTag = 'QUIZ'; else if (v.isPro) v.dataTag = 'PLANS'; else v.dataTag = 'INTERNATIONAL · TO ' + PERL.toUpperCase();
   v.goPlans = compTo(v.goPro);
-  const cOn = '#0A5CA8', cOff = '#5A6E85', isIntl = !wtab && v.isExplore, isDom = wtab === 'dom' || (!wtab && v.isFares);
+  const cOn = '#2EE6A6', cOff = '#9BA3AE', isIntl = !wtab && v.isExplore, isDom = wtab === 'dom' || (!wtab && v.isFares);
   let h = header(v) + '<div class="scroll">' + (wtab === 'dom' ? domView(v) : wtab === 'about' ? aboutView(v) : v.isExplore ? explore(v) : v.isFares ? '<button class="btn" style="margin-bottom:12px" ' + on(tabTo('dom')) + '>← Domestic</button>' + faresView(v) : v.isPlay ? play(v) : tiers(v)) + '</div>';
-  h += '<div class="nav"><button ' + on(compTo(v.goExplore)) + ' style="color:' + (isIntl ? cOn : cOff) + '">' + svg('intl') + 'International</button><button ' + on(tabTo('dom')) + ' style="color:' + (isDom ? cOn : cOff) + '">' + svg('dom') + 'Domestic</button><button ' + on(compTo(v.goPlay)) + ' style="color:' + (!wtab && v.isPlay ? cOn : cOff) + '">' + svg('play') + 'Play</button><button ' + on(tabTo('about')) + ' style="color:' + (wtab === 'about' ? cOn : cOff) + '">' + svg('about') + 'About</button></div>';
-  if (v.sheetOpen) h += '<div class="sheet"><div><div class="eye">' + esc(v.sheetEyebrow) + '</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + esc(v.sheetTitle) + '</div><div style="font-size:14px;line-height:1.5;color:#2B4059">' + esc(v.sheetBody) + '</div><button class="cta" style="margin-top:6px;border-radius:12px" ' + on(v.sheetCta) + '> ' + esc(v.sheetCtaLabel) + '</button>' + (v.hasAlt ? '<button class="ghost" style="min-height:50px;font-weight:600;font-size:15px;border-radius:12px" ' + on(v.sheetAlt) + '>' + esc(v.altLabel) + '</button>' : '') + '<div class="mut" style="font-size:12px;text-align:center">' + esc(v.sheetNote) + '</div><button ' + on(v.closeSheet) + ' style="min-height:46px;border:0;background:transparent;color:#5A6E85;font-size:14px">Close</button></div></div>';
-  if (ppOpen) h += '<div class="sheet"><div style="max-height:86%;overflow:auto"><div class="eye">PRIVACY POLICY</div><div class="pp open">' + PRIV + '</div><button ' + on(() => { ppOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#0A5CA8;font-size:14px;width:100%">Close</button></div></div>';
+  const navBtn = (label, icon, active, go) => '<button ' + on(go) + (active ? ' aria-current="page"' : '') + ' style="color:' + (active ? '#2EE6A6' : '#9BA3AE') + ';font-weight:' + (active ? 700 : 400) + ';background:' + (active ? '#2EE6A61F' : 'transparent') + ';border-top:3px solid ' + (active ? '#2EE6A6' : 'transparent') + ';border-radius:0 0 12px 12px">' + svg(icon) + label + '</button>';
+  h += '<div class="nav">' + navBtn('International', 'intl', isIntl, compTo(v.goExplore)) + navBtn('Domestic', 'dom', isDom, tabTo('dom')) + navBtn('Play', 'play', !wtab && v.isPlay, compTo(v.goPlay)) + navBtn('About', 'about', wtab === 'about', tabTo('about')) + '</div>';
+  if (v.sheetOpen) h += '<div class="sheet"><div><div class="eye">' + esc(v.sheetEyebrow) + '</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + esc(v.sheetTitle) + '</div><div style="font-size:14px;line-height:1.5;color:#C9CED6">' + esc(v.sheetBody) + '</div><button class="cta" style="margin-top:6px;border-radius:12px" ' + on(v.sheetCta) + '> ' + esc(v.sheetCtaLabel) + '</button>' + (v.hasAlt ? '<button class="ghost" style="min-height:50px;font-weight:600;font-size:15px;border-radius:12px" ' + on(v.sheetAlt) + '>' + esc(v.altLabel) + '</button>' : '') + '<div class="mut" style="font-size:12px;text-align:center">' + esc(v.sheetNote) + '</div><button ' + on(v.closeSheet) + ' style="min-height:46px;border:0;background:transparent;color:#9BA3AE;font-size:14px">Close</button></div></div>';
+  if (ppOpen) h += '<div class="sheet"><div style="max-height:86%;overflow:auto"><div class="eye">PRIVACY POLICY</div><div class="pp open">' + PRIV + '</div><button ' + on(() => { ppOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#2EE6A6;font-size:14px;width:100%">Close</button></div></div>';
   if (fbOpen) h += fbSheet();
   el.innerHTML = h;
   el.querySelector('.scroll').scrollTop = keep;
