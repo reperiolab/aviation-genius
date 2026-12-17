@@ -104,7 +104,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v8/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v9/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -144,6 +144,10 @@ async function domestic(url, env) {
     if (!out.months.length) return json({ ok: false }, 404);
     out.route = await all('SELECT ym, n, nf, rev FROM route_month WHERE a = ? AND b = ? ORDER BY ym', a, b);
     try { out.legc = await all('SELECT ym, n, nl, nf, rev FROM leg_carrier_month WHERE a = ? AND b = ? AND c = ? ORDER BY ym', a, b, cx); out.leg = await all('SELECT ym, n, nl FROM leg_month WHERE a = ? AND b = ? ORDER BY ym', a, b); } catch (e) { out.legc = []; out.leg = []; }
+    // other airlines in the same O&D and on the same segment, for comparison; and this airline's top O&Ds on board
+    out.peers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(nsn) nsn FROM route_carrier_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c ORDER BY rev DESC LIMIT 8', a, b, from);
+    try { out.legpeers = await all('SELECT c, sum(n) n, sum(nl) nl, sum(nf) nf, sum(rev) rev FROM leg_carrier_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c ORDER BY rev DESC LIMIT 8', a, b, from); } catch (e) { out.legpeers = []; }
+    try { out.cod = await all('SELECT o, d, sum(n) n, sum(nf) nf, sum(fare) fare, sum(rev) rev FROM leg_carrier_od_month WHERE a = ? AND b = ? AND c = ? AND ym >= ? GROUP BY o, d ORDER BY rev DESC LIMIT 12', a, b, cx, from); } catch (e) { out.cod = []; }
   } else if (what === 'airport') {
     out.months = await all('SELECT ym, n, nf, rev, mi, dests FROM airport_month WHERE apt = ? ORDER BY ym', id);
     if (!out.months.length) return json({ ok: false }, 404);
