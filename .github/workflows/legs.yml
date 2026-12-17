@@ -1,0 +1,45 @@
+name: Load DB1C flight legs from DOT
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "latest, all, or a comma-separated list like 202607,202608"
+        default: "latest"
+concurrency:
+  group: db1c-load
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install duckdb
+      - name: Make sure the tables exist
+        run: npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file pipeline/schema.sql
+      - name: Pull, summarize and load each month
+        run: |
+          want="${{ inputs.months }}"
+          tail -n +2 pipeline/releases.csv > /tmp/rel.csv
+          if [ "$want" = "latest" ]; then tail -n 1 /tmp/rel.csv > /tmp/todo.csv
+          elif [ "$want" = "all" ]; then cp /tmp/rel.csv /tmp/todo.csv
+          else : > /tmp/todo.csv; for m in $(echo "$want" | tr ',' ' '); do grep "^$m," /tmp/rel.csv >> /tmp/todo.csv; done; fi
+          while IFS=, read -r ym rel; do
+            echo "== $ym ($rel)"; df -h /tmp | tail -1
+            python pipeline/db1c_legs.py "$ym" "$rel" out
+            for f in out/${ym}_*.sql; do
+              ok=0
+              for try in 1 2 3 4 5 6; do
+                if npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file "$f"; then ok=1; break; fi
+                echo "Load of $f did not go through (attempt $try), waiting 30 seconds"; sleep 30
+              done
+              [ "$ok" = 1 ] || { echo "Giving up on $f"; exit 1; }
+            done
+            rm -f out/${ym}_*.sql
+          done < /tmp/todo.csv

@@ -30,3 +30,12 @@ CREATE INDEX IF NOT EXISTS airport_carrier_month_c ON airport_carrier_month (c, 
 -- k is 'r:AAA:BBB' for a route, 'a:AAA' for an airport, 'c:XX' for an operating airline, 'all' for the total.
 CREATE TABLE IF NOT EXISTS lf_month (k TEXT NOT NULL, ym TEXT NOT NULL, s INTEGER NOT NULL, p INTEGER NOT NULL, d INTEGER NOT NULL, PRIMARY KEY (k, ym)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+
+-- From DB1C coupons: what is on board each flight leg (see pipeline/db1c_legs.py).
+-- n = sampled passengers on board, nl = local (the leg is their whole trip), nf = with a usable fare,
+-- rev = fare share for the leg (fare split across legs by distance), nfl/revl = the same for local passengers.
+CREATE TABLE IF NOT EXISTS leg_month (a TEXT NOT NULL, b TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, nl INTEGER, nf INTEGER, rev REAL, nfl INTEGER, revl REAL, mi INTEGER, PRIMARY KEY (a, b, ym)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS leg_carrier_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, nl INTEGER, nf INTEGER, rev REAL, PRIMARY KEY (a, b, c, ym)) WITHOUT ROWID;
+-- Where the people on a leg are really travelling (o, d = first and last airport of their trip); fare = full fares paid, rev = share for this leg.
+CREATE TABLE IF NOT EXISTS leg_od_month (a TEXT NOT NULL, b TEXT NOT NULL, o TEXT NOT NULL, d TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, nf INTEGER, fare REAL, rev REAL, PRIMARY KEY (a, b, o, d, ym)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS leg_months (ym TEXT PRIMARY KEY, release TEXT, legs INTEGER, loaded_at TEXT);
