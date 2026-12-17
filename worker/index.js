@@ -26,7 +26,7 @@ export default {
       const contact = body.contact === true ? 1 : 0, policy = clean(body.policy, 20), device = clean(body.device, 40);
       let user = await env.DB.prepare('SELECT email, code FROM users WHERE email = ?').bind(email).first();
       if (user) {
-        await env.DB.prepare('UPDATE users SET contact = ?, contact_at = ?, policy = ?, last_seen = ? WHERE email = ?').bind(contact, now, policy, now, email).run();
+        try { await env.DB.prepare('UPDATE users SET contact = ?, contact_at = ?, policy = ?, last_seen = ? WHERE email = ?').bind(contact, now, policy, now, email).run(); } catch (e) {}
       } else {
         const code = clean(body.code, 24).toUpperCase().replace(/\s+/g, '');
         if (!code) return json({ ok: false, reason: 'code' }, 403);
@@ -43,9 +43,9 @@ export default {
           .bind(email, referrer, contact, now, policy, now, now, code).run();
         user = { email, code: null };
       }
-      const own = user.code || await giveCode(env, email);
+      let own = user.code; if (!own) { try { own = await giveCode(env, email); } catch (e) {} }
       // Link this browser's usage code to the email address, for per-person usage reports.
-      if (device) await env.DB.prepare('INSERT INTO devices (device, email, linked_at) VALUES (?1, ?2, ?3) ON CONFLICT(device) DO UPDATE SET email = ?2, linked_at = ?3').bind(device, email, now).run();
+      if (device) { try { await env.DB.prepare('INSERT INTO devices (device, email, linked_at) VALUES (?1, ?2, ?3) ON CONFLICT(device) DO UPDATE SET email = ?2, linked_at = ?3').bind(device, email, now).run(); } catch (e) {} }
       return json({ ok: true, code: own });
     }
     if (url.pathname === '/api/events') {
@@ -56,7 +56,7 @@ export default {
       const rows = events
         .filter((e) => e && TYPES.includes(e.type))
         .map((e) => stmt.bind(device, e.type, clean(e.key, 80), now));
-      if (rows.length) await env.DB.batch(rows);
+      try { if (rows.length) await env.DB.batch(rows); } catch (e) { return json({ ok: true, stored: 0 }); }
       return json({ ok: true, stored: rows.length });
     }
     if (url.pathname === '/api/feedback') {
