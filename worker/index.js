@@ -102,7 +102,7 @@ async function domestic(url, env) {
   const months = (await env.DB.prepare('SELECT ym, records, fare_records, rev, loaded_at FROM data_months ORDER BY ym').all()).results;
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v4/' + (lfv ? lfv.v : 'nolf');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v5/' + (lfv ? lfv.v : 'nolf');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -118,7 +118,8 @@ async function domestic(url, env) {
   const lfGroup = async (pre, min) => { try { return await all('SELECT substr(k, 3) k, sum(s) s, sum(p) p FROM lf_month WHERE k >= ?1 AND k < ?2 AND ym >= ?3 AND ym <= ?4 GROUP BY k HAVING sum(s) >= ?5', pre + ':', pre + ';', from, last, min); } catch (e) { return []; } };
   if (key === 'home') {
     out.months = months.map((m) => ({ ym: m.ym, n: m.records, nf: m.fare_records, rev: m.rev }));
-    out.routes = await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev, min(mi) mi, sum(nsn) nsn FROM route_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 4000 ORDER BY n DESC LIMIT 8000', from);
+    // Every route with at least 1,000 sampled tickets in the 12 months (about 2,500 passengers), as compact rows [a, b, n, nf, rev, mi, nsn]
+    out.routes = (await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev, min(mi) mi, sum(nsn) nsn FROM route_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 1000 ORDER BY n DESC LIMIT 16000', from)).map((r) => [r.a, r.b, r.n, r.nf, Math.round(r.rev), r.mi, r.nsn]);
     out.airports = await all('SELECT apt, sum(n) n, sum(nf) nf, sum(rev) rev, max(dests) dests FROM airport_month WHERE ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 250', from);
     out.carriers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(mi) mi, sum(nsn) nsn, max(routes) routes FROM carrier_month WHERE ym >= ? GROUP BY c ORDER BY n DESC LIMIT 40', from);
     out.hubs = [];
