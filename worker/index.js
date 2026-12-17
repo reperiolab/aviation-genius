@@ -10,7 +10,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    if (request.method === 'GET' && url.pathname.startsWith('/api/dom/')) return domestic(url, env);
+    if (request.method === 'GET' && url.pathname.startsWith('/api/dom/')) { try { return await domestic(url, env); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 300) }, 500); } }
     if (request.method === 'GET' && url.pathname.startsWith('/api/voice/')) return voice(url, env);
     if (request.method === 'GET' && url.pathname === '/api/report') return report(url, env);
     if (request.method === 'GET' && url.pathname === '/api/invites') return invites(url, env);
