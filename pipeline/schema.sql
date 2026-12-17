@@ -39,3 +39,5 @@ CREATE TABLE IF NOT EXISTS leg_carrier_month (a TEXT NOT NULL, b TEXT NOT NULL, 
 -- Where the people on a leg are really travelling (o, d = first and last airport of their trip); fare = full fares paid, rev = share for this leg.
 CREATE TABLE IF NOT EXISTS leg_od_month (a TEXT NOT NULL, b TEXT NOT NULL, o TEXT NOT NULL, d TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, nf INTEGER, fare REAL, rev REAL, PRIMARY KEY (a, b, o, d, ym)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS leg_months (ym TEXT PRIMARY KEY, release TEXT, legs INTEGER, loaded_at TEXT);
+-- Top trips on board for each airline on each leg.
+CREATE TABLE IF NOT EXISTS leg_carrier_od_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, o TEXT NOT NULL, d TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, nf INTEGER, fare REAL, rev REAL, PRIMARY KEY (a, b, c, o, d, ym)) WITHOUT ROWID;

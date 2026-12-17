@@ -47,6 +47,12 @@ n["leg_od_month"] = write_sql(f"{out}/{ym}_3_leg_od.sql", "leg_od_month", ["a", 
     select a,b,least(mo,md) o,greatest(mo,md) d,count(*) n,count(*) filter (where ok) nf,coalesce(sum(fare) filter (where ok),0) fare,coalesce(sum(rev),0) rev,
            row_number() over (partition by a,b order by count(*) desc) rk, sum(count(*)) over (partition by a,b) tot
     from leg group by 1,2,3,4) where rk<=20 and tot>=400 and n>=5"""))
+# the same by airline: top 12 trips on board for each airline on each leg
+n["leg_carrier_od_month"] = write_sql(f"{out}/{ym}_3b_leg_carrier_od.sql", "leg_carrier_od_month", ["a", "b", "c", "o", "d", "ym", "n", "nf", "fare", "rev"], q(f"""
+  select a,b,c,o,d,'{ym}',n,nf,fare,rev from (
+    select a,b,c,least(mo,md) o,greatest(mo,md) d,count(*) n,count(*) filter (where ok) nf,coalesce(sum(fare) filter (where ok),0) fare,coalesce(sum(rev),0) rev,
+           row_number() over (partition by a,b,c order by count(*) desc) rk, sum(count(*)) over (partition by a,b,c) tot
+    from leg group by 1,2,3,4,5) where rk<=12 and tot>=400 and n>=5"""))
 write_sql(f"{out}/{ym}_4_done.sql", "leg_months", ["ym", "release", "legs", "loaded_at"], [(ym, rel, n["leg_month"], datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"))])
 print(ym, n, q("select count(*), round(sum(rev)), count(*) filter (where loc) from leg")[0], flush=True)
 for p in (mk, cp):
