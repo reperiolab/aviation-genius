@@ -103,7 +103,8 @@ async function domestic(url, env) {
   const months = (await env.DB.prepare('SELECT ym, records, fare_records, rev, loaded_at FROM data_months ORDER BY ym').all()).results;
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v6/' + (lfv ? lfv.v : 'nolf');
+  let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v7/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -123,6 +124,8 @@ async function domestic(url, env) {
     out.routes = (await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev, min(mi) mi, sum(nsn) nsn FROM route_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 1000 ORDER BY n DESC LIMIT 16000', from)).map((r) => [r.a, r.b, r.n, r.nf, Math.round(r.rev), r.mi, r.nsn]);
     out.airports = await all('SELECT apt, sum(n) n, sum(nf) nf, sum(rev) rev, sum(mi) mi, max(dests) dests FROM airport_month WHERE ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 250', from);
     out.carriers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(mi) mi, sum(nsn) nsn, max(routes) routes FROM carrier_month WHERE ym >= ? GROUP BY c ORDER BY n DESC LIMIT 40', from);
+    // Flight legs from DB1C coupons: passengers on board, local passengers, fare share. Compact rows [a, b, n, nl, nf, rev, mi]
+    try { out.legs = (await all('SELECT a, b, sum(n) n, sum(nl) nl, sum(nf) nf, sum(rev) rev, min(mi) mi FROM leg_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 1000 ORDER BY n DESC LIMIT 9000', from)).map((r) => [r.a, r.b, r.n, r.nl, r.nf, Math.round(r.rev), r.mi]); } catch (e) { out.legs = []; }
     out.hubs = [];
     for (const c of out.carriers.filter((x) => x.c !== '--' && x.c !== '99').slice(0, 10)) out.hubs.push({ c: c.c, list: await all('SELECT apt, sum(n) n, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 6', c.c, from) });
     out.lf = await lf('all'); out.lfr = await lfGroup('r', 20000); out.lfa = await lfGroup('a', 100000); out.lfc = await lfGroup('c', 100000);
@@ -131,10 +134,16 @@ async function domestic(url, env) {
     if (!out.months.length) return json({ ok: false }, 404);
     out.carriers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(nsn) nsn FROM route_carrier_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c ORDER BY n DESC LIMIT 12', a, b, from);
     out.lf = await lf('r:' + a + ':' + b);
+    try {
+      out.leg = await all('SELECT ym, n, nl, nf, rev, nfl, revl, mi FROM leg_month WHERE a = ? AND b = ? ORDER BY ym', a, b);
+      out.legc = await all('SELECT c, sum(n) n, sum(nl) nl, sum(nf) nf, sum(rev) rev FROM leg_carrier_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c ORDER BY n DESC LIMIT 12', a, b, from);
+      out.legod = await all('SELECT o, d, sum(n) n, sum(nf) nf, sum(fare) fare, sum(rev) rev FROM leg_od_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY o, d ORDER BY n DESC LIMIT 16', a, b, from);
+    } catch (e) { out.leg = []; out.legc = []; out.legod = []; }
   } else if (what === 'rc') {
     out.months = await all('SELECT ym, n, nf, rev, nsn FROM route_carrier_month WHERE a = ? AND b = ? AND c = ? ORDER BY ym', a, b, cx);
     if (!out.months.length) return json({ ok: false }, 404);
     out.route = await all('SELECT ym, n, nf, rev FROM route_month WHERE a = ? AND b = ? ORDER BY ym', a, b);
+    try { out.legc = await all('SELECT ym, n, nl, nf, rev FROM leg_carrier_month WHERE a = ? AND b = ? AND c = ? ORDER BY ym', a, b, cx); out.leg = await all('SELECT ym, n, nl FROM leg_month WHERE a = ? AND b = ? ORDER BY ym', a, b); } catch (e) { out.legc = []; out.leg = []; }
   } else if (what === 'airport') {
     out.months = await all('SELECT ym, n, nf, rev, mi, dests FROM airport_month WHERE apt = ? ORDER BY ym', id);
     if (!out.months.length) return json({ ok: false }, 404);
