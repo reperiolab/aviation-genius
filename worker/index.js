@@ -101,7 +101,7 @@ async function domestic(url, env) {
   const months = (await env.DB.prepare('SELECT ym, records, fare_records, rev, loaded_at FROM data_months ORDER BY ym').all()).results;
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v3/' + (lfv ? lfv.v : 'nolf');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v4/' + (lfv ? lfv.v : 'nolf');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -117,6 +117,8 @@ async function domestic(url, env) {
     out.routes = await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev, min(mi) mi, sum(nsn) nsn FROM route_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 4000 ORDER BY n DESC LIMIT 8000', from);
     out.airports = await all('SELECT apt, sum(n) n, sum(nf) nf, sum(rev) rev, max(dests) dests FROM airport_month WHERE ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 250', from);
     out.carriers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(mi) mi, sum(nsn) nsn, max(routes) routes FROM carrier_month WHERE ym >= ? GROUP BY c ORDER BY n DESC LIMIT 40', from);
+    out.hubs = [];
+    for (const c of out.carriers.filter((x) => x.c !== '--' && x.c !== '99').slice(0, 10)) out.hubs.push({ c: c.c, list: await all('SELECT apt, sum(n) n, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 6', c.c, from) });
     out.lf = await lf('all'); out.lfr = await lfGroup('r', 20000); out.lfa = await lfGroup('a', 100000); out.lfc = await lfGroup('c', 100000);
   } else if (what === 'route') {
     out.months = await all('SELECT ym, n, nf, rev, mi, nsn, ns_med, cx_med, w1, w1_med, w2, w2_med, w3, w3_med FROM route_month WHERE a = ? AND b = ? ORDER BY ym', a, b);
