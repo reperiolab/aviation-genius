@@ -88,6 +88,7 @@ export default {
 // ---- US domestic data (DB1C monthly summaries) ----
 // Each answer is built once per data load and kept in the api_cache table.
 const CODE = /^[A-Z0-9-]{2,3}$/;
+let WRITES_BLOCKED = 0;
 async function domestic(url, env) {
   const what = url.pathname.slice('/api/dom/'.length);
   const a = (url.searchParams.get('a') || '').toUpperCase(), b = (url.searchParams.get('b') || '').toUpperCase();
@@ -105,6 +106,9 @@ async function domestic(url, env) {
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
+  // If the database refuses writes (daily limit on the free plan), keep serving the last saved answer instead of failing.
+  const stale = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ?').bind(key).first();
+  if (stale && WRITES_BLOCKED > Date.now()) return send(stale.body);
 
   const from = months.slice(-12)[0].ym, last = months[months.length - 1].ym;
   const all = async (sql, ...p) => (await env.DB.prepare(sql).bind(...p).all()).results;
@@ -139,7 +143,8 @@ async function domestic(url, env) {
     out.lf = await lf('c:' + id);
   }
   const body = JSON.stringify(out);
-  await env.DB.prepare('INSERT INTO api_cache (k, ver, body) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET ver = ?2, body = ?3').bind(key, ver, body).run();
+  try { await env.DB.prepare('INSERT INTO api_cache (k, ver, body) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET ver = ?2, body = ?3').bind(key, ver, body).run(); }
+  catch (e) { WRITES_BLOCKED = Date.now() + 15 * 60 * 1000; }
   return send(body);
 }
 
