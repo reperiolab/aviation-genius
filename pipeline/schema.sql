@@ -25,3 +25,8 @@ CREATE TABLE IF NOT EXISTS data_months (
 CREATE INDEX IF NOT EXISTS route_month_b ON route_month (b, ym);
 CREATE INDEX IF NOT EXISTS route_carrier_month_c ON route_carrier_month (c, ym);
 CREATE INDEX IF NOT EXISTS airport_carrier_month_c ON airport_carrier_month (c, ym);
+
+-- T-100 Domestic Segment: seats (s), passengers (p) and departures (d) by month.
+-- k is 'r:AAA:BBB' for a route, 'a:AAA' for an airport, 'c:XX' for an operating airline, 'all' for the total.
+CREATE TABLE IF NOT EXISTS lf_month (k TEXT NOT NULL, ym TEXT NOT NULL, s INTEGER NOT NULL, p INTEGER NOT NULL, d INTEGER NOT NULL, PRIMARY KEY (k, ym)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
