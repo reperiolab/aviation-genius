@@ -104,7 +104,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v9/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v10/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -126,6 +126,13 @@ async function domestic(url, env) {
     out.carriers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(mi) mi, sum(nsn) nsn, max(routes) routes FROM carrier_month WHERE ym >= ? GROUP BY c ORDER BY n DESC LIMIT 40', from);
     // Flight legs from DB1C coupons: passengers on board, local passengers, fare share. Compact rows [a, b, n, nl, nf, rev, mi]
     try { out.legs = (await all('SELECT a, b, sum(n) n, sum(nl) nl, sum(nf) nf, sum(rev) rev, min(mi) mi FROM leg_month WHERE ym >= ? GROUP BY a, b HAVING sum(n) >= 1000 ORDER BY n DESC LIMIT 9000', from)).map((r) => [r.a, r.b, r.n, r.nl, r.nf, Math.round(r.rev), r.mi]); } catch (e) { out.legs = []; }
+    // Airline on a route: on-board revenue from tickets joined to the seats the same airline operated (T-100). Compact rows [a, b, c, n, nl, nf, rev, seats, pax]
+    // Kept only where the airline's ticketed passengers and the passengers it flew itself line up, so regional-partner flying does not distort RASM.
+    try {
+      const xs = {}; (await lfGroup('x', 30000)).forEach((r) => { xs[r.k] = r; });
+      out.legc = (await all('SELECT a, b, c, sum(n) n, sum(nl) nl, sum(nf) nf, sum(rev) rev FROM leg_carrier_month WHERE ym >= ? GROUP BY a, b, c HAVING sum(n) >= 8000 ORDER BY rev DESC LIMIT 9000', from))
+        .map((r) => { const x = xs[r.a + ':' + r.b + ':' + r.c]; if (!x || !x.p) return null; const q = r.n * 2.5 / x.p; return q >= 0.5 && q <= 1.2 ? [r.a, r.b, r.c, r.n, r.nl, r.nf, Math.round(r.rev), x.s, x.p] : null; }).filter(Boolean);
+    } catch (e) { out.legc = []; }
     out.hubs = [];
     for (const c of out.carriers.filter((x) => x.c !== '--' && x.c !== '99').slice(0, 10)) out.hubs.push({ c: c.c, list: await all('SELECT apt, sum(n) n, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 6', c.c, from) });
     out.lf = await lf('all'); out.lfr = await lfGroup('r', 20000); out.lfa = await lfGroup('a', 100000); out.lfc = await lfGroup('c', 100000);
@@ -147,6 +154,7 @@ async function domestic(url, env) {
     // other airlines in the same O&D and on the same segment, for comparison; and this airline's top O&Ds on board
     out.peers = await all('SELECT c, sum(n) n, sum(nf) nf, sum(rev) rev, sum(nsn) nsn FROM route_carrier_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c ORDER BY rev DESC LIMIT 8', a, b, from);
     try { out.legpeers = await all('SELECT c, sum(n) n, sum(nl) nl, sum(nf) nf, sum(rev) rev FROM leg_carrier_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c ORDER BY rev DESC LIMIT 8', a, b, from); } catch (e) { out.legpeers = []; }
+    try { out.xs = await all('SELECT substr(k, ?1) c, sum(s) s, sum(p) p FROM lf_month WHERE k >= ?2 AND k < ?3 AND ym >= ?4 AND ym <= ?5 GROUP BY k', ('x:' + a + ':' + b + ':').length + 1, 'x:' + a + ':' + b + ':', 'x:' + a + ':' + b + ';', from, last); } catch (e) { out.xs = []; }
     try { out.cod = await all('SELECT o, d, sum(n) n, sum(nf) nf, sum(fare) fare, sum(rev) rev FROM leg_carrier_od_month WHERE a = ? AND b = ? AND c = ? AND ym >= ? GROUP BY o, d ORDER BY rev DESC LIMIT 12', a, b, cx, from); } catch (e) { out.cod = []; }
   } else if (what === 'airport') {
     out.months = await all('SELECT ym, n, nf, rev, mi, dests FROM airport_month WHERE apt = ? ORDER BY ym', id);

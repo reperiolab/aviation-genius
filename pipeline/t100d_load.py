@@ -17,7 +17,7 @@ for y in years:
         ym = "%04d%02d" % (int(r["YEAR"]), int(r["MONTH"])); o, de, c = r["ORIGIN"], r["DEST"], r["UNIQUE_CARRIER"]
         if not o or not de or o == de: continue
         a, b = (o, de) if o < de else (de, o)
-        for k in ("r:%s:%s" % (a, b), "a:" + o, "a:" + de, "c:" + c, "all"):
+        for k in ("r:%s:%s" % (a, b), "x:%s:%s:%s" % (a, b, c), "a:" + o, "a:" + de, "c:" + c, "all"):  # x = route by operating airline
             v = agg[(k, ym)]; v[0] += s; v[1] += p; v[2] += d
         rows += 1
     print(y, rows, "rows kept", flush=True); os.remove(z)
