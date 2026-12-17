@@ -305,7 +305,7 @@ function questionIntl(n, depth) {
     const others = shuffle(all.slice(0, Math.min(all.length, hi + 25)).filter((x) => x.id !== a.id), r).slice(0, 3);
     if (!a || others.length < 3) return retry();
     const lab = (x) => toName ? nameOf(x.id) : codeOf(x.id), lv = 'LEVEL ' + Math.min(level, 9);
-    q = { eyebrow: (isAl ? 'AIRLINE CODES' : 'AIRPORT CODES') + ' · ' + lv, title: toName ? (isAl ? 'Which airline uses the code ' + codeOf(a.id) + '?' : 'Where is the airport with the code ' + codeOf(a.id) + '?') : (isAl ? 'What is the code of ' + nameOf(a.id) + '?' : 'What is the airport code for ' + nameOf(a.id) + '?'), clues: [],
+    q = { eyebrow: isAl ? 'AIRLINE CODES' : 'AIRPORT CODES', title: toName ? (isAl ? 'Which airline uses the code ' + codeOf(a.id) + '?' : 'Where is the airport with the code ' + codeOf(a.id) + '?') : (isAl ? 'What is the code of ' + nameOf(a.id) + '?' : 'What is the airport code for ' + nameOf(a.id) + '?'), clues: [],
       opts: [a].concat(others).map((x, i) => ({ label: lab(x), ok: i === 0 })), fact: codeOf(a.id) + ' is ' + nameOf(a.id) + (isAl ? '. It carried ' : '. It handled ') + fM(a.x.p) + ' US international passengers in the 12 months to ' + PERL + '.', link: { t, id: a.id } };
   } else if (kind === 4) {
     const co = pick(top('co', 40)), list = ranking('ap', 'pax', 'co', co.id).filter((x) => D.apt[x.id][3]);
@@ -492,7 +492,7 @@ class Component extends DCLogic {
       answered: !!qpick, isCorrect: !!qpick && qpick === okOpt.label, isWrong: !!qpick && qpick !== okOpt.label,
       answer: okOpt.label, fact: Q.fact, linkLabel: 'Open ' + ename(Q.link.t, Q.link.id) + ' profile', openLink: ent(Q.link.t, Q.link.id),
       nextQ: () => this.setState({ qn: qn + 1, qpick: null }),
-      scoreLine: 'Score ' + score + ' of ' + qdone + ' · streak ' + qstreak,
+      scoreLine: qdone ? score + ' correct out of ' + qdone + ' answered' : 'Pick an answer. No timer, no levels.',
       openOd: open('od'), openHistory: open('history'), openCompare: open('compare'), openFreeze: open('freeze'),
       sheetOpen: !!sh, sheetTitle: sh ? sh[0] : '',
       sheetEyebrow: isLimit ? 'PULLS' : 'PLANNED',
@@ -723,7 +723,7 @@ function play(v) {
   if (v.isWrong) h += '<div style="border-radius:14px;padding:12px 14px;background:#2A1512;border:1px solid #FF4D4D;font-size:14px;line-height:1.45">Not this one. ' + esc(v.fact) + '</div>';
   const QN = question((comp.state || {}).qn || 0);
   if (v.answered) h += '<button class="cta" ' + on(v.nextQ) + '>Next question</button><button class="ghost" style="font-size:14px" ' + on(QN.dlink ? () => { wtab = 'dom'; DOM.stack = []; domPush(QN.dlink); } : v.openLink) + '>' + esc(QN.dlink ? QN.dlabel : v.linkLabel) + ' ›</button>';
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Level 4 · Dispatcher</span><span class="mono mut">1,240 / 1,500 XP</span></div><div style="margin-top:10px;height:8px;background:#2E333B;border-radius:4px"><div style="width:83%;height:8px;background:#2EE6A6;border-radius:4px"></div></div><div class="mut" style="margin-top:8px;font-size:12px">Each correct answer earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div></div>';
+  h += '<div class="card"><div class="mut" style="font-size:12px;line-height:1.5">Questions come from the International and Domestic data and get harder as you go. Each correct answer earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div><button class="btn" style="margin-top:10px" ' + on(() => comp.setState({ qn: 0, qpick: null, score: 0, qdone: 0, qstreak: 0 })) + '>Start over from question 1</button></div>';
   h += '<button class="dash" style="text-align:center" ' + on(v.openFreeze) + '>Missed a day? Streak freeze · planned</button></div>';
   return h;
 }
