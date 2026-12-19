@@ -637,18 +637,39 @@ window.__h = (i) => { tapFx(); if (H[i]) H[i](); };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let admitted = !!store.get('ag_reg2');
 let INVITE = ''; try { INVITE = (new URLSearchParams(location.search).get('invite') || '').toUpperCase().slice(0, 24); } catch (e) {}
+let GO = ''; try { GO = (new URLSearchParams(location.search).get('go') || '').slice(0, 80); } catch (e) {}
 let INV = null, invMsg = '';
 function invLoad() { if (INV) return; INV = { loading: true }; fetch('/api/invites?device=' + encodeURIComponent(DEVICE)).then((r) => r.ok ? r.json() : Promise.reject()).then((j) => { INV = j; if (j.code) store.set('ag_code', j.code); render(); }).catch(() => { INV = { fail: true }; render(); }); }
-function appShare() {
-  const go = () => { const code = (INV && INV.code) || store.get('ag_code') || '', link = location.origin + '/' + (code ? '?invite=' + encodeURIComponent(code) : ''), text = 'Hey, I’ve just discovered Aviation Genius, a fun app about airlines, routes and aircraft. ' + (code ? 'It’s invite only. Use my code ' + code + ' to get in.' : 'Have a look.');
-    track('share', 'app');
+function appShare(src, pg) {
+  src = typeof src === 'string' ? src : 'app';
+  const go = () => { const code = (INV && INV.code) || store.get('ag_code') || '', qs = [code ? 'invite=' + encodeURIComponent(code) : '', pg ? 'go=' + encodeURIComponent(pg.go) : ''].filter(Boolean).join('&'), link = location.origin + '/' + (qs ? '?' + qs : ''),
+      text = (pg ? 'Have a look at ' + pg.name + ' on Aviation Genius, a fun app about airlines, routes and aircraft. ' : 'Hey, I’ve just discovered Aviation Genius, a fun app about airlines, routes and aircraft. ') + (code ? 'It’s invite only. Use my code ' + code + ' to get in.' : pg ? '' : 'Have a look.');
+    track('share', src);
     if (navigator.share) { navigator.share({ title: 'Aviation Genius', text, url: link }).catch(() => {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(() => { shareMsg = 'Copied. Paste it in a message.'; render(); }).catch(() => { shareMsg = link; render(); }); else { shareMsg = link; render(); } };
   if ((INV && INV.code) || store.get('ag_code')) return go();
   fetch('/api/invites?device=' + encodeURIComponent(DEVICE)).then((r) => r.ok ? r.json() : Promise.reject()).then((j) => { INV = j; if (j.code) store.set('ag_code', j.code); go(); }).catch(go);
 }
+// Opens the page named in a shared link (?go=…) once the visitor is in.
+function openGo(g, v) {
+  try {
+    let m;
+    if ((m = /^d:route:([A-Z0-9]{3}):([A-Z0-9]{3})$/.exec(g))) { wtab = 'dom'; DOM.stack = []; store.set('ag_view', 'route'); goRoute(m[1], m[2])(); }
+    else if ((m = /^d:rc:([A-Z0-9]{3}):([A-Z0-9]{3}):([A-Z0-9]{2,3})$/.exec(g))) { wtab = 'dom'; DOM.stack = []; store.set('ag_view', 'route'); domPush({ k: 'rc', a: m[1], b: m[2], c: m[3] }); }
+    else if ((m = /^d:(airport|carrier):([A-Z0-9]{2,3})$/.exec(g))) { wtab = 'dom'; DOM.stack = []; domPush({ k: m[1], id: m[2] }); }
+    else if ((m = /^i:(rt|al|ap|co):(.{1,70})$/.exec(g))) { const was = HAUL; HAUL = ''; const r = ranking(m[1], 'pax').filter((x) => ename(m[1], x.id) === m[2])[0]; HAUL = was; if (r) { wtab = null; v.entGo(m[1], r.id)(); } }
+  } catch (e) {}
+}
+// "Invite a friend" with the number of invites left, shown after a quiz answer and after the daily five.
+function inviteNudge(src) {
+  invLoad();
+  const ok = INV && INV.code, none = ok && !INV.unlimited && INV.left <= 0;
+  if (none) return '<div class="mut" style="font-size:13px;text-align:center">You have used your 5 invites.</div>';
+  return '<button ' + on(() => appShare('invite:' + src)) + ' style="min-height:50px;border-radius:14px;border:1.5px solid #0F6E56;background:#FFFFFF;color:#0F6E56;font-size:15px;font-weight:600;width:100%">Invite a friend</button>' +
+    (ok ? '<div class="mut" style="font-size:12px;text-align:center">' + (INV.unlimited ? 'No limit on your invite code.' : INV.left + ' of 5 invites left') + '</div>' : '') + (shareMsg ? '<div class="mut" style="font-size:13px;text-align:center;word-break:break-all">' + esc(shareMsg) + '</div>' : '');
+}
 let shareMsg = '';
-const shareBtn = () => '<button ' + on(appShare) + ' style="min-height:50px;border-radius:14px;border:1.5px solid #0F6E56;background:#FFFFFF;color:#0F6E56;font-size:15px;font-weight:600;width:100%">Share this app with a friend</button>' + (shareMsg ? '<div class="mut" style="font-size:13px;text-align:center">' + esc(shareMsg) + '</div>' : '');
+const shareBtn = (pg) => '<button ' + on(() => appShare(pg ? 'page:' + pg.go : 'app', pg)) + ' style="min-height:50px;border-radius:14px;border:1.5px solid #0F6E56;background:#FFFFFF;color:#0F6E56;font-size:15px;font-weight:600;width:100%">' + (pg ? 'Share this page with a friend' : 'Share this app with a friend') + '</button>' + (shareMsg ? '<div class="mut" style="font-size:13px;text-align:center">' + esc(shareMsg) + '</div>' : '');
 function invShare() {
   const link = location.origin + '/?invite=' + encodeURIComponent(INV.code), text = 'Join me on Aviation Genius, stats for airline geeks. Invite code: ' + INV.code;
   if (navigator.share) { navigator.share({ title: 'Aviation Genius invite', text, url: link }).catch(() => {}); return; }
@@ -659,8 +680,9 @@ let ppOpen = false;
 const PRIV = "<h3>Who we are</h3><p>Aviation Genius is published by Reperio LLC, New York, United States. Reperio LLC decides how your information is used. Contact: hello@reperio.travel.</p><h3>What we collect</h3><p>Your email address and the invite code you used, which tells us who invited you, when you enter the preview. Whether you agreed to receive email from us, and when.</p><p>The pages you open, your quiz results, the fares you enter in the fare check and any feedback you send, including a voice recording if you choose to record one. These are recorded with your email address, so we can see how each person uses the preview. We also record roughly how long the app is open.</p><p>Our host also records technical data such as your IP address for a short time, for security. We do not use it to identify you. This site sets no advertising cookies. It keeps a few settings in your browser so you do not have to enter your email address again.</p><h3>Why we use it</h3><p>To give you access to this private preview, to know who is using it and to write to you about the preview itself, which is our legitimate interest in running it. To understand how each person uses the app and to improve it, which is also our legitimate interest. To email you news about Aviation Genius and other Reperio offers, only if you tick the box. We send no marketing email without that consent, and you can withdraw it at any time.</p><h3>Who we share it with</h3><p>Only Reperio uses your information. We do not sell it, and we do not share it with any other company for advertising. It is stored for us, encrypted, by Cloudflare, the company that hosts this website.</p><h3>Where it is stored</h3><p>In the United States. If you live in the European Union, the United Kingdom or Switzerland, your information is transferred there. Cloudflare is certified under the EU-U.S. Data Privacy Framework and its UK and Swiss extensions.</p><h3>How long we keep it</h3><p>For as long as Aviation Genius is offered, or until you ask us to delete it, whichever comes first.</p><h3>Your choices</h3><p>You can ask for a copy of your information, ask us to correct or delete it, and withdraw your agreement to emails at any time. Every email has an unsubscribe link. Write to hello@reperio.travel and we will answer within 30 days.</p><h3>If you live in the European Union, the United Kingdom or Switzerland</h3><p>You also have the right to object to our use of your information, to ask us to restrict it, and to receive it in a portable format. We make no automated decisions about you. You can complain to your data protection authority.</p><h3>If you live in California</h3><p>You have the right to know what personal information we hold about you, to correct it and to delete it, and we will not treat you differently for using those rights. We collect identifiers (email address) and information about how you use the app, linked to that email address, for the purposes above. We do not sell or share personal information, and we have not done so in the past 12 months. An agent you authorize in writing can make a request for you. This site does not track you across other websites, so it does not change its behavior when your browser sends a Do Not Track signal.</p><h3>Children</h3><p>Aviation Genius is for adults. We do not knowingly collect information from anyone under 16.</p><h3>Changes</h3><p>If we change this policy, we will post the new version here with its date.</p><p class=\"note\">Effective December 16, 2026.</p>";
 let DEVICE = store.get('ag_device');
 if (!DEVICE) { DEVICE = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set('ag_device', DEVICE); }
+const NOTRACK = (() => { try { return !!navigator.webdriver || /[?&]test=1\b/.test(location.search) || localStorage.getItem('ag_test') === '1'; } catch (e) { return false; } })();
 let QUEUE = [];
-const post = (path, body) => { try { fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch (e) {} };
+const post = (path, body) => { if (NOTRACK && path === '/api/events') return; try { fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch (e) {} };
 let seenAt = Date.now(), seenSecs = 0;
 const tick = () => { const n = Date.now(); if (document.visibilityState === 'visible' && n - seenAt < 60000) seenSecs += (n - seenAt) / 1000; seenAt = n; };
 setInterval(tick, 5000);
@@ -863,7 +885,7 @@ function explore(v) {
     if (r.isMore) return '<button class="ghost" ' + on(r.go) + '>' + esc(r.title) + '</button>';
     return '<button class="row" ' + (r.fill != null ? 'style="background:linear-gradient(90deg,#0F6E562E ' + Math.round(100 * Math.min(1, r.fill)) + '%,#FFFFFF ' + Math.round(100 * Math.min(1, r.fill)) + '%)" ' : '') + on(r.go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(r.rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#0F6E56">' + esc(r.v2) + '</span></span></button>';
   }).join('') + '</div>';
-  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div>' + shareBtn() + '<button ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#0F6E56;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#6F6E69;font-size:12px">Privacy policy</button></div>';
+  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div>' + shareBtn(v.isEntity && ['rt', 'al', 'ap', 'co'].indexOf(v.cur.t) >= 0 ? { go: 'i:' + v.cur.t + ':' + ename(v.cur.t, v.cur.id), name: ename(v.cur.t, v.cur.id) } : null) + '<button ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#0F6E56;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#6F6E69;font-size:12px">Privacy policy</button></div>';
   return h;
 }
 function faresView(v) {
@@ -909,7 +931,7 @@ function dailyCard(v) {
   const dots = '<div style="display:flex;gap:6px">' + [0, 1, 2, 3, 4].map((i) => '<span style="width:22px;height:22px;border-radius:6px;border:1px solid ' + (i < n ? (x.a[i] ? '#0F6E56;background:#0F6E56' : '#D14A3A;background:#FCEBEB') : '#CFCBBF;background:transparent') + '"></span>').join('') + '</div>';
   let h = '<div class="card" style="border-color:#0F6E56;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><div class="eye">DAILY FIVE · ' + esc(today.toUpperCase()) + '</div><div class="mono" style="font-size:12px;color:#0F6E56">' + (st.n ? st.n + '-day streak' : '') + '</div></div>' + dots;
   if (n >= 5 && !x.pick) { const got = x.a.filter(Boolean).length;
-    return h + '<div class="grot" style="font-size:24px">' + got + ' of 5 today</div><div class="mut" style="font-size:13px">' + (st.n > 1 ? 'You have played ' + st.n + ' days in a row. ' : '') + 'Five new questions tomorrow, the same for everyone.</div><button class="cta" style="border-radius:12px" ' + on(() => d5Share(x)) + '>Share my result</button>' + (lgMsg ? '<div class="mut" style="font-size:13px">' + esc(lgMsg) + '</div>' : '') + '</div>'; }
+    return h + '<div class="grot" style="font-size:24px">' + got + ' of 5 today</div><div class="mut" style="font-size:13px">' + (st.n > 1 ? 'You have played ' + st.n + ' days in a row. ' : '') + 'Five new questions tomorrow, the same for everyone.</div><button class="cta" style="border-radius:12px" ' + on(() => d5Share(x)) + '>Share my result</button>' + (lgMsg ? '<div class="mut" style="font-size:13px">' + esc(lgMsg) + '</div>' : '') + inviteNudge('daily') + '</div>'; }
   const i = x.pick ? n - 1 : n, q = D5.q(i), okOpt = q.opts.filter((o) => o.ok)[0];
   h += '<div class="mut" style="font-size:12px">Question ' + (i + 1) + ' of 5 · ' + esc(q.eyebrow.charAt(0) + q.eyebrow.slice(1).toLowerCase()) + '</div><div class="grot" style="font-size:21px;line-height:1.25">' + esc(q.title) + '</div>';
   if ((q.clues || []).length) h += '<div class="col" style="background:#F0EEE6;border:1px solid #E3E0D6;border-radius:14px;padding:14px;gap:8px">' + q.clues.map((c) => '<div class="kv"><span class="mut">' + esc(c.k) + '</span><span>' + esc(c.v) + '</span></div>').join('') + '</div>';
@@ -925,7 +947,7 @@ function play(v) {
   if (v.isCorrect) h += '<div style="border-radius:14px;padding:12px 14px;background:#E1F5EE;border:1px solid #0F6E56;font-size:14px;line-height:1.45">' + esc(v.winLine) + ' ' + esc(v.fact) + '</div>';
   if (v.isWrong) h += '<div style="border-radius:14px;padding:12px 14px;background:#FCEBEB;border:1px solid #D14A3A;font-size:14px;line-height:1.45">Not this one. ' + esc(v.fact) + '</div>';
   const QN = question((comp.state || {}).qn || 0);
-  if (v.answered) h += seeData(QN, v) + '<button class="cta" ' + on(v.nextQ) + '>Next question</button>';
+  if (v.answered) h += seeData(QN, v) + '<button class="cta" ' + on(v.nextQ) + '>Next question</button>' + inviteNudge('quiz');
   h += '<div class="card"><div class="mut" style="font-size:12px;line-height:1.5">Questions come from the International and Domestic data. 10 points for each correct answer here and 20 in the daily five. Each correct answer here also earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div><button class="btn" style="margin-top:10px" ' + on(() => comp.setState({ qn: 0, qpick: null, score: 0, qdone: 0, qstreak: 0 })) + '>Start over from question 1</button></div>';
   h += '</div>';
   return h;
@@ -1271,7 +1293,7 @@ function domView(v) {
   const rank = (arr, test) => { const i = arr.findIndex(test); return i < 0 ? 0 : i + 1; };
   const chip = (label, go) => '<button ' + on(go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #0F6E56;background:transparent;color:#0F6E56;font-size:12px">' + esc(label) + ' ›</button>';
   const lfLast = (h.lf || []).length ? h.lf[h.lf.length - 1].ym : null;
-  const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes. ' + esc(ymL(h.last)) + ' is the latest month of tickets the DOT has published' + (lfLast ? '; load factors run to ' + esc(ymL(lfLast)) : '') + '. New months arrive about three months after travel. Market rankings cover every O&amp;D with at least 2,500 passengers a year. Smaller markets open from search.</div>' + shareBtn();
+  const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes. ' + esc(ymL(h.last)) + ' is the latest month of tickets the DOT has published' + (lfLast ? '; load factors run to ' + esc(ymL(lfLast)) : '') + '. New months arrive about three months after travel. Market rankings cover every O&amp;D with at least 2,500 passengers a year. Smaller markets open from search.</div>' + shareBtn(top && top.k !== 'list' ? { go: 'd:' + domKey(top), name: top.k === 'route' ? top.a + ' – ' + top.b : top.k === 'rc' ? dcar(top.c) + ' on ' + top.a + ' – ' + top.b : top.k === 'airport' ? dapt(top.id) : dcar(top.id) } : null);
   if (!top) {
     s += '<div><div class="eye">US DOMESTIC · ' + esc(period.toUpperCase()) + '</div><h1>Domestic</h1><div class="mut" style="margin-top:6px;font-size:13px">How US routes fill their planes and make their money.</div></div>';
     if (!store.get('ag_dom_intro') && !covOpen) { covOpen = true; }
@@ -1444,6 +1466,7 @@ function render() {
   lastKey = key;
   H = [];
   const v = comp.renderVals();
+  if (GO) { const g = GO; GO = ''; setTimeout(() => openGo(g, v), 0); }
   const tabTo = (t) => () => { const was = wtab; if (was !== t) track('tab', t); wtab = t; if (t === 'dom' && was === 'dom') DOM.stack = []; render(); };
   const compTo = (fn) => () => { wtab = null; fn(); };
   if (wtab === 'dom') v.dataTag = 'DOMESTIC' + (DOM.data.home ? ' · TO ' + ymL(DOM.data.home.last).toUpperCase() : ''); else if (wtab === 'about') v.dataTag = 'ABOUT'; else if (v.isFares) v.dataTag = 'DOMESTIC · FARE CHECK'; else if (v.isPlay) v.dataTag = 'QUIZ'; else if (v.isPro) v.dataTag = 'PLANS'; else v.dataTag = 'US INTERNATIONAL · TO ' + PERL.toUpperCase();

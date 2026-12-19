@@ -58,6 +58,8 @@ export default {
       return json({ ok: true, code: own });
     }
     if (url.pathname === '/api/events') {
+      // Automated tests and preview deployments never count as usage.
+      if (isTest(request, url, body)) return json({ ok: true, stored: 0, test: true });
       const device = clean(body.device, 40);
       const events = Array.isArray(body.events) ? body.events.slice(0, 50) : [];
       if (!device || !events.length) return json({ ok: false }, 400);
@@ -66,6 +68,18 @@ export default {
         .filter((e) => e && TYPES.includes(e.type))
         .map((e) => stmt.bind(device, e.type, clean(e.key, 80), now));
       try { if (rows.length) await env.DB.batch(rows); } catch (e) { return json({ ok: true, stored: 0 }); }
+      if (rows.length) {
+        // Last seen: moved forward when a signed-in device is active, at most once every 5 minutes per person.
+        try { await env.DB.prepare('UPDATE users SET last_seen = ?1 WHERE email = (SELECT email FROM devices WHERE device = ?2) AND last_seen < ?3').bind(now, device, new Date(Date.now() - 5 * 60000).toISOString()).run(); } catch (e) {}
+        // Shares: one row per share with the member and the invite code that was in the link.
+        const sh = events.filter((e) => e && e.type === 'share');
+        if (sh.length) { try {
+          const m = await member(env, device);
+          await env.DB.prepare(SHARES_SQL).run();
+          const ins = env.DB.prepare('INSERT INTO shares (device, email, code, kind, created_at) VALUES (?, ?, ?, ?, ?)');
+          await env.DB.batch(sh.map((e) => ins.bind(device, m ? m.email : null, m ? m.code : null, clean(e.key, 80), now)));
+        } catch (e) {} }
+      }
       return json({ ok: true, stored: rows.length });
     }
     if (url.pathname === '/api/feedback') {
@@ -242,6 +256,7 @@ async function report(url, env) {
   out.invite_codes = await all("SELECT u.code, u.email owner, (SELECT count(*) FROM users x WHERE x.invited_by = u.code) joined FROM users u WHERE u.code IS NOT NULL ORDER BY joined DESC, u.created_at LIMIT 200");
   out.founder_code_joined = (await all("SELECT count(*) n FROM users WHERE invited_by = (SELECT v FROM settings WHERE k = 'founder_code')"))[0].n;
   out.shares = await all("SELECT coalesce(d.email, e.device) who, e.key what, count(*) n FROM events e LEFT JOIN devices d ON d.device = e.device WHERE e.created_at >= ? AND e.type = 'share' GROUP BY who, what ORDER BY n DESC LIMIT 50", since);
+  try { out.shares_by_code = await all('SELECT code, email owner, count(*) shares, max(created_at) last_share FROM shares WHERE created_at >= ? GROUP BY code, email ORDER BY shares DESC LIMIT 200', since); } catch (e) { out.shares_by_code = []; }
   out.new_users = await all('SELECT email, referrer, contact, created_at FROM users WHERE created_at >= ? ORDER BY created_at', since);
   out.active_users = await all(`SELECT coalesce(d.email, 'not signed in: ' || e.device) who, count(*) actions,
       round(sum(CASE WHEN e.type = 'time' THEN CAST(e.key AS REAL) ELSE 0 END) / 60.0, 1) minutes,
@@ -277,6 +292,24 @@ async function giveCode(env, email, replace) {
     if (row && row.code && !replace) return row.code;
   }
   return null;
+}
+const SHARES_SQL = 'CREATE TABLE IF NOT EXISTS shares (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, email TEXT, code TEXT, kind TEXT, created_at TEXT NOT NULL)';
+// Requests from automated browsers, from a client that says it is a test, or to a preview deployment.
+function isTest(request, url, body) {
+  const ua = request.headers.get('user-agent') || '';
+  if (request.headers.get('x-ag-test') || (body && body.test === true)) return true;
+  if (/HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium|Lighthouse|Cypress|bot\b|crawler|spider/i.test(ua)) return true;
+  return /^[^.]+-aviation-genius\./.test(url.hostname) || url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+}
+// The member behind a device and the invite code their share links carry (the owner shares the founder code).
+async function member(env, device) {
+  const d = await env.DB.prepare('SELECT email FROM devices WHERE device = ?').bind(device).first();
+  if (!d) return null;
+  const u = await env.DB.prepare('SELECT email, code FROM users WHERE email = ?').bind(d.email).first();
+  if (!u) return null;
+  const owner = await env.DB.prepare("SELECT v FROM settings WHERE k = 'owner_email'").first();
+  if (owner && owner.v.split(',').includes(u.email)) { const f = await env.DB.prepare("SELECT v FROM settings WHERE k = 'founder_code'").first(); return { email: u.email, code: f ? f.v : u.code }; }
+  return { email: u.email, code: u.code };
 }
 // A signed-in browser asks for its own invite code and how many invites are left.
 async function invites(url, env) {

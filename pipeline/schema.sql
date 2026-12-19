@@ -51,3 +51,6 @@ CREATE TABLE IF NOT EXISTS intl_seat_month (a TEXT NOT NULL, b TEXT NOT NULL, c 
 CREATE TABLE IF NOT EXISTS leg_op_mkt_month (a TEXT NOT NULL, b TEXT NOT NULL, op TEXT NOT NULL, mk TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, PRIMARY KEY (a, b, op, mk, ym)) WITHOUT ROWID;
 -- Aircraft by route and brand, after regional flights are assigned to the brand that sold them.
 CREATE TABLE IF NOT EXISTS route_aircraft_b (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, t TEXT NOT NULL, s INTEGER, d INTEGER, PRIMARY KEY (a, b, c, t)) WITHOUT ROWID;
+
+-- One row per share tap, with the member and the invite code in the link (written by the worker).
+CREATE TABLE IF NOT EXISTS shares (id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, email TEXT, code TEXT, kind TEXT, created_at TEXT NOT NULL);
