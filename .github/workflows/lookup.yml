@@ -1,0 +1,12 @@
+name: Fetch DOT aircraft type lookup
+# Prints the DOT's aircraft type code table so names in the app can be checked against the official list.
+on:
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -sSL -A "Mozilla/5.0" "https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_NVePeNSg_glcR" -o l.csv
+          wc -c l.csv; echo "=====BEGIN"; cat l.csv; echo; echo "=====END"
