@@ -34,3 +34,7 @@ jobs:
             done
             [ "$ok" = 1 ] || { echo "Giving up on $f"; exit 1; }
           done
+      - name: Assign regional flights to the brand that sold them
+        run: |
+          python pipeline/brand_sql.py out/brand.sql
+          npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file out/brand.sql

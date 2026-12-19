@@ -5,6 +5,9 @@ on:
       months:
         description: "latest, all, or a comma-separated list like 202607,202608"
         default: "latest"
+      only:
+        description: "leave empty for the full load, or opmkt to load only the regional-brand table"
+        default: ""
 concurrency:
   group: db1c-load
 jobs:
@@ -24,6 +27,8 @@ jobs:
       - name: Make sure the tables exist
         run: npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file pipeline/schema.sql
       - name: Pull, summarize and load each month
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           want="${{ inputs.months }}"
           tail -n +2 pipeline/releases.csv > /tmp/rel.csv
@@ -43,3 +48,7 @@ jobs:
             done
             rm -f out/${ym}_*.sql
           done < /tmp/todo.csv
+      - name: Assign regional flights to the brand that sold them
+        run: |
+          python pipeline/brand_sql.py out/brand.sql
+          npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file out/brand.sql

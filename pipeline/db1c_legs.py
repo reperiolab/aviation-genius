@@ -15,7 +15,22 @@ def fetch(table):
         member = [n for n in zipfile.ZipFile(z).namelist() if n.endswith(".parquet")][0]
         subprocess.run(["unzip", "-o", "-q", "-j", z, member, "-d", "/tmp"], check=True); os.remove(z)
     return p
+# Regional airlines that fly under a larger airline's brand. For their flights, record which brand sold each coupon.
+REG_OPS = ("OO", "YX", "MQ", "9E", "OH", "PT", "QX", "YV", "G7", "C5", "ZW", "CP", "EM", "AX", "EV", "S5")
+def write_opmkt(cp_path):
+    c0 = duckdb.connect(); rows = c0.execute(f"""select least(Origin,Dest) a, greatest(Origin,Dest) b, OpCarrier op, MktCarrier mk, '{ym}', count(*) n from '{cp_path}'
+        where Origin is not null and Dest is not null and Origin<>Dest and MktCarrier is not null and OpCarrier in {REG_OPS} and OpCarrier<>MktCarrier group by 1,2,3,4 having count(*)>=3""").fetchall()
+    with open(f"{out}/{ym}_3c_leg_op_mkt.sql", "w") as f:
+        f.write("DELETE FROM leg_op_mkt_month WHERE ym = '%s';\n" % ym)
+        for i in range(0, len(rows), 200):
+            f.write("INSERT INTO leg_op_mkt_month (a, b, op, mk, ym, n) VALUES " + ",".join("('%s','%s','%s','%s','%s',%d)" % r for r in rows[i:i + 200]) + ";\n")
+    print(ym, "regional brand rows", len(rows), flush=True)
+if os.environ.get("ONLY") == "opmkt":
+    cp = fetch("COUPON"); write_opmkt(cp)
+    if cp.startswith("/tmp/"): os.remove(cp)
+    sys.exit(0)
 mk, cp = fetch("MARKET"), fetch("COUPON")
+write_opmkt(cp)
 c = duckdb.connect(); c.execute("SET preserve_insertion_order=false"); c.execute("SET temp_directory='/tmp/duck'"); c.execute("SET memory_limit='5GB'")
 c.execute(f"create temp table caps as select cast(floor(NonStopMiles/500) as int) band, quantile_cont(MktAmount,0.995) cap from '{mk}' where MktAmount-MktTax>0 group by 1")
 c.execute(f"""create temp table mk as select MktID, Origin mo, Dest md, MktAmount-MktTax fare, (MktAmount-MktTax>0 and MktAmount<=cap) ok

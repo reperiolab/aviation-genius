@@ -1,0 +1,25 @@
+name: Assign regional flights to brands
+# Rebuilds the brand view of seats: flights operated by regional airlines are counted under the airline that sold the tickets.
+on:
+  workflow_dispatch:
+concurrency:
+  group: db1c-load
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Make sure the tables exist
+        run: npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file pipeline/schema.sql
+      - name: Build
+        run: |
+          mkdir -p out && python pipeline/brand_sql.py out/brand.sql
+          npx --yes wrangler@4 d1 execute aviation-genius-access --remote --yes --file out/brand.sql

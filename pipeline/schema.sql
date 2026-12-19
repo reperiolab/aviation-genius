@@ -47,3 +47,7 @@ CREATE TABLE IF NOT EXISTS route_carrier_win_month (a TEXT NOT NULL, b TEXT NOT 
 CREATE TABLE IF NOT EXISTS route_aircraft (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, t TEXT NOT NULL, s INTEGER, d INTEGER, PRIMARY KEY (a, b, c, t)) WITHOUT ROWID;
 -- International seats and passengers by route, operating airline and month (T-100 International Segment).
 CREATE TABLE IF NOT EXISTS intl_seat_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, ym TEXT NOT NULL, s INTEGER, p INTEGER, PRIMARY KEY (a, b, c, ym)) WITHOUT ROWID;
+-- For flights operated by regional airlines: sampled passengers by the brand that sold the ticket (op = operating airline, mk = selling airline).
+CREATE TABLE IF NOT EXISTS leg_op_mkt_month (a TEXT NOT NULL, b TEXT NOT NULL, op TEXT NOT NULL, mk TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, PRIMARY KEY (a, b, op, mk, ym)) WITHOUT ROWID;
+-- Aircraft by route and brand, after regional flights are assigned to the brand that sold them.
+CREATE TABLE IF NOT EXISTS route_aircraft_b (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, t TEXT NOT NULL, s INTEGER, d INTEGER, PRIMARY KEY (a, b, c, t)) WITHOUT ROWID;
