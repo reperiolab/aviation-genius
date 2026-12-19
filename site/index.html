@@ -80,12 +80,16 @@ function keysOf(dim, f) {
   return o;
 }
 const CACHE = {};
+// Long haul and short haul are different businesses, so International can be narrowed to either. A route's own page is never narrowed.
+let HAUL = ''; const LONGMI = 2500;
+const haulOk = (f, st) => !HAUL || st === 'rt' || (HAUL === 'long') === (D.rts[f.r][2] >= LONGMI);
 function agg(dim, st, sid) {
-  const key = dim + '/' + (st || '') + '/' + (sid == null ? '' : sid);
+  const key = HAUL + '|' + dim + '/' + (st || '') + '/' + (sid == null ? '' : sid);
   if (CACHE[key]) return CACHE[key];
   const m = {};
   for (let i = 0; i < F.length; i++) {
     const f = F[i];
+    if (!haulOk(f, st)) continue;
     if (st && keysOf(st, f).indexOf(sid) < 0) continue;
     const ks = keysOf(dim, f);
     for (let j = 0; j < ks.length; j++) {
@@ -101,10 +105,10 @@ function agg(dim, st, sid) {
   return (CACHE[key] = out);
 }
 function total(st, sid) {
-  const key = 'T/' + st + '/' + sid;
+  const key = HAUL + '|T/' + st + '/' + sid;
   if (CACHE[key]) return CACHE[key];
   const x = { s: 0, p: 0, d: 0, pm: 0 };
-  for (let i = 0; i < F.length; i++) { const f = F[i]; if (keysOf(st, f).indexOf(sid) >= 0) { x.s += f.s; x.p += f.p; x.d += f.d; x.pm += f.p * D.rts[f.r][2]; } }
+  for (let i = 0; i < F.length; i++) { const f = F[i]; if (haulOk(f, st) && keysOf(st, f).indexOf(sid) >= 0) { x.s += f.s; x.p += f.p; x.d += f.d; x.pm += f.p * D.rts[f.r][2]; } }
   return (CACHE[key] = x);
 }
 function mval(metric, dim, x) {
@@ -128,7 +132,7 @@ function mfmt(metric, v) {
   return fM(v);
 }
 function ranking(dim, metric, st, sid) {
-  const key = 'R/' + dim + '/' + metric + '/' + (st || '') + '/' + (sid == null ? '' : sid);
+  const key = HAUL + '|R/' + dim + '/' + metric + '/' + (st || '') + '/' + (sid == null ? '' : sid);
   if (CACHE[key]) return CACHE[key];
   const out = agg(dim, st, sid).map((x) => ({ id: x.id, x, v: mval(metric, dim, x) })).filter((r) => r.v >= 0 && r.x.p >= (st ? 1000 : 1));
   out.sort((a, b) => b.v - a.v || b.x.p - a.x.p);
@@ -453,7 +457,7 @@ class Component extends DCLogic {
       eyebrow = TYPE[t] + ' PROFILE'; title = ename(t, id); sub = (esub(t, id) ? esub(t, id) + ' · ' : '') + 'US international, ' + D.per.title;
       kpis = [{ k: 'SEATS', v: fM(tot.s) }, { k: 'PASSENGERS', v: fM(tot.p) }, { k: 'LOAD FACTOR', v: fP(tot.p / tot.s) }, { k: 'DEPARTURES', v: fN(tot.d) }];
       if (tot.s && tot.p / tot.s >= 0.95) { const op = t === 'rt' ? ranking('al', 'pax', 'rt', id)[0] : null; sub += ' · Load factor above 95%' + (op ? ', mostly operated by ' + ename('al', op.id) : '') + '. Figures this high often mean the airline’s filing with the DOT is off, so treat it with caution.'; }
-      mcharts = charts(t, id); yoy = yoyOf(t, id);
+      if (!HAUL || t === 'rt') { mcharts = charts(t, id); yoy = yoyOf(t, id); }
       [['pax', 'by passengers'], ['lf', 'by load factor']].forEach((m) => {
         const list = ranking(t, m[0]);
         const pos = list.findIndex((r) => r.id === id);
@@ -782,6 +786,7 @@ function explore(v) {
   let h = '<div class="col" style="gap:12px">';
   if (v.canBack) h += '<div style="display:flex;align-items:center;justify-content:space-between"><button class="btn" ' + on(v.back) + '>← Back</button><div class="mono mut" style="font-size:11px">' + esc(v.depth) + '</div><button class="btn" ' + on(v.goExplore) + '>Home</button></div>';
   h += '<div><div class="eye">' + esc(v.eyebrow) + '</div><h1>' + esc(v.title) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(v.sub) + '</div></div>';
+  if (!(v.isEntity && v.cur.t === 'rt')) h += '<div><div style="display:flex;gap:8px;overflow-x:auto">' + [['', 'All flights'], ['long', 'Long haul'], ['short', 'Short haul']].map((b) => '<button ' + on(() => { HAUL = b[0]; comp.setState({ shown: 30 }); }) + ' style="flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid ' + (HAUL === b[0] ? '#0F6E56;background:#0F6E56;color:#FFFFFF;font-weight:600' : '#CFCBBF;background:transparent;color:#1F1E1D') + '">' + b[1] + '</button>').join('') + '</div>' + (HAUL ? '<div class="mut" style="font-size:12px;margin-top:6px">' + (HAUL === 'long' ? 'Long haul: routes of ' + fN(LONGMI) + ' miles or more.' : 'Short haul: routes under ' + fN(LONGMI) + ' miles, mostly Canada, Mexico, Central America and the Caribbean.') + (v.isEntity ? ' Monthly charts are shown for all flights only.' : '') + '</div>' : '') + '</div>';
   if (v.isHub) h += '<input id="sq" value="' + esc(v.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airline, airport, aircraft, country" style="min-height:48px;border-radius:14px;border:1px solid #CFCBBF;background:#FFFFFF;color:#1F1E1D;padding:0 16px;font-size:16px">';
   if (v.isHub && !(v.q || '').trim()) { const pool = ranking('rt', 'pax').slice(0, 200), g = pool[(Math.floor(Date.now() / 864e5) * 53 + (ISC.n || 0) * 101) % pool.length];
     h += '<div class="card" style="border-color:#0F6E56;display:flex;flex-direction:column;gap:10px"><div class="eye">' + (ISC.n ? 'ANOTHER ROUTE' : 'ROUTE OF THE DAY') + '</div><div class="grot" style="font-size:28px;letter-spacing:-.5px">' + esc(ename('rt', g.id)) + '</div><div class="mut" style="font-size:13px">' + esc(esub('rt', g.id)) + '. How full it is, who flies it, and on which aircraft.</div><div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><button class="cta" style="border-radius:12px" ' + on(v.entGo('rt', g.id)) + '>Learn more</button><button class="ghost" ' + on(() => { ISC.n = (ISC.n || 0) + 1; render(); }) + '>Another</button></div></div>'; }
