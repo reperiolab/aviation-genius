@@ -274,7 +274,18 @@ const DQ = {}, QPIN = {};
 // Story-style quiz questions: top airline on a route, an airline's most-used aircraft, aircraft mix at hubs
 function storyQuestion(n) {
   const h = DOM.data.home, r = rng(n * 15485863 + 7), pick = (a) => a[Math.floor(r() * a.length)], base = { clues: [] }, p0 = (x) => Math.round(100 * x) + '%';
-  const kind = Math.floor(r() * 7);
+  const kind = Math.floor(r() * 10);
+  // how many flights a day an airline operates: pick the right number among four
+  const numQ = (eyebrow, title, perDay, fact, extra) => { const rd = (x) => x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : x >= 20 ? Math.round(x / 5) * 5 : Math.max(1, Math.round(x)), ok = rd(perDay), mult = shuffle([[0.4, 0.65, 1.7], [0.5, 1.6, 2.4], [0.3, 0.55, 0.75], [1.4, 2, 3]], r)[0], opts = [ok]; mult.forEach((m) => { const v = rd(perDay * m); if (opts.indexOf(v) < 0) opts.push(v); }); if (opts.length < 3) return null;
+    return Object.assign({}, base, extra, { eyebrow, title, opts: shuffle(opts.map((v, i) => ({ label: 'About ' + fN(v) + ' a day', ok: i === 0 })), r), fact }); };
+  if (kind === 7 || kind === 8) { // flights a day on US international routes
+    const pool = ranking('al', 'pax').slice(0, 60), al = pool[(Math.floor(n / 2) * 13) % pool.length], per = al.x.d / 365;
+    const q = numQ('FLIGHTS A DAY · US INTERNATIONAL', 'How many flights a day does ' + ename('al', al.id) + ' operate between the US and other countries?', per, ename('al', al.id) + ' flew ' + fN(al.x.d) + ' US international departures in the 12 months, about ' + (per >= 10 ? fN(Math.round(per)) : per.toFixed(1)) + ' a day, counting both directions.', { link: { t: 'al', id: al.id } }); if (q) return q;
+  }
+  if (kind === 9 && h) { // flights a day inside the United States
+    const pool = (h.lfc || []).filter((x) => x.d >= 20000 && dcar(x.k) !== x.k).sort((x, y) => y.d - x.d);
+    if (pool.length) { const c = pool[(Math.floor(n / 2) * 5) % pool.length], per = c.d / 365, q = numQ('FLIGHTS A DAY · DOMESTIC', 'How many domestic flights a day does ' + dcar(c.k) + ' operate itself?', per, dcar(c.k) + ' operated ' + fN(c.d) + ' domestic departures in the 12 months, about ' + fN(Math.round(per)) + ' a day. Flights by regional partners are counted under the partner.', { link: { t: 'ap', id: 0 }, dlink: { k: 'carrier', id: c.k }, dlabel: 'Open ' + dcar(c.k) + ' in Domestic' }); if (q) return q; }
+  }
   if (kind === 0 && h) { // top airline on a domestic route
     const by = {}; (h.legc || []).forEach((g) => { (by[g.a + '|' + g.b] = by[g.a + '|' + g.b] || []).push(g); });
     const keys = Object.keys(by).filter((k) => by[k].length >= 3 && by[k].reduce((t, g) => t + g.p, 0) >= 400000);

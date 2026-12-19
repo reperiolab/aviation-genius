@@ -113,7 +113,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v16/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v17/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -126,7 +126,7 @@ async function domestic(url, env) {
   let out = { ok: true, from, last };
   // Seats and passengers from T-100 Domestic Segment, for load factors
   const lf = async (k) => { try { return await all('SELECT ym, s, p, d FROM lf_month WHERE k = ? ORDER BY ym', k); } catch (e) { return []; } };
-  const lfGroup = async (pre, min) => { try { return await all('SELECT substr(k, 3) k, sum(s) s, sum(p) p FROM lf_month WHERE k >= ?1 AND k < ?2 AND ym >= ?3 AND ym <= ?4 GROUP BY k HAVING sum(s) >= ?5', pre + ':', pre + ';', from, last, min); } catch (e) { return []; } };
+  const lfGroup = async (pre, min) => { try { return await all('SELECT substr(k, 3) k, sum(s) s, sum(p) p, sum(d) d FROM lf_month WHERE k >= ?1 AND k < ?2 AND ym >= ?3 AND ym <= ?4 GROUP BY k HAVING sum(s) >= ?5', pre + ':', pre + ';', from, last, min); } catch (e) { return []; } };
   if (key === 'home') {
     out.months = months.map((m) => ({ ym: m.ym, n: m.records, nf: m.fare_records, rev: m.rev }));
     // Every route with at least 1,000 sampled tickets in the 12 months (about 2,500 passengers), as compact rows [a, b, n, nf, rev, mi, nsn]
