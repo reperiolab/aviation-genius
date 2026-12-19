@@ -113,7 +113,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v13/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v14/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -149,6 +149,11 @@ async function domestic(url, env) {
     try { for (const hb of out.hubs.slice(0, 6)) { const apts = hb.list.slice(0, 5).map((x) => x.apt); if (apts.length < 2) continue;
       const rows = await all('SELECT apt, t, sum(s) s FROM (SELECT a apt, t, s FROM route_aircraft WHERE c = ?1 UNION ALL SELECT b apt, t, s FROM route_aircraft WHERE c = ?1) WHERE apt IN (' + apts.map((x) => "'" + x.replace(/[^A-Z0-9]/g, '') + "'").join(',') + ') GROUP BY apt, t HAVING sum(s) >= 20000', hb.c);
       rows.forEach((r) => out.hubac.push([hb.c, r.apt, r.t, r.s])); } } catch (e) { out.hubac = []; }
+    // Routes mostly flown with lie-flat cabins: widebodies, A321s averaging under 165 seats a flight (transcontinental and XLR layouts), 757-200s under 180
+    try { const FLAT = "(t IN ('624','625','626','627','637','887','889','837','696','687','339','824','343','359','335','836','819','821','882') OR (t IN ('699','721') AND 1.0 * s / d < 165) OR (t = '622' AND 1.0 * s / d < 180))";
+      out.flat = (await all('SELECT a, b, c FROM route_aircraft GROUP BY a, b, c HAVING sum(CASE WHEN ' + FLAT + ' THEN s ELSE 0 END) >= 0.5 * sum(s) AND sum(s) >= 20000')).map((r) => r.a + '|' + r.b + '|' + r.c);
+      out.flatR = (await all('SELECT a, b FROM route_aircraft GROUP BY a, b HAVING sum(CASE WHEN ' + FLAT + ' THEN s ELSE 0 END) >= 0.5 * sum(s) AND sum(s) >= 20000')).map((r) => r.a + '|' + r.b);
+    } catch (e) { out.flat = []; out.flatR = []; }
     out.lf = await lf('all'); out.lfr = await lfGroup('r', 20000); out.lfa = await lfGroup('a', 100000); out.lfc = await lfGroup('c', 100000);
   } else if (what === 'route') {
     out.months = await all('SELECT ym, n, nf, rev, mi, nsn, ns_med, cx_med, w1, w1_med, w2, w2_med, w3, w3_med FROM route_month WHERE a = ? AND b = ? ORDER BY ym', a, b);
