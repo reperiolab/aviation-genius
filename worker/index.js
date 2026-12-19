@@ -116,7 +116,7 @@ async function domestic(url, env) {
   // Seats by airline come in two views: by operating airline ('x:' and 'c:' keys) and by brand ('y:' and 'b:'), where regional partners count under the airline that sold the tickets.
   let brand = null; try { brand = await env.DB.prepare("SELECT v FROM settings WHERE k = 'brand_built'").first(); } catch (e) {}
   const BX = brand ? 'y' : 'x', BC = brand ? 'b' : 'c', RA = brand ? 'route_aircraft_b' : 'route_aircraft';
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v19/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg') + '/' + (brand ? brand.v : 'nobrand');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v20/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg') + '/' + (brand ? brand.v : 'nobrand');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -179,6 +179,9 @@ async function domestic(url, env) {
     } catch (e) { out.leg = []; out.legc = []; out.legod = []; }
     // For the route story: seats by airline and month, each airline's trips on board, booking windows and aircraft
     try { out.xm = await all('SELECT substr(k, ?1) c, ym, s, p FROM lf_month WHERE k >= ?2 AND k < ?3 ORDER BY ym', (BX + ':' + a + ':' + b + ':').length + 1, BX + ':' + a + ':' + b + ':', BX + ':' + a + ':' + b + ';'); } catch (e) { out.xm = []; }
+    { // drop airlines with a trace of seats on the route (one-off flights, or crumbs from splitting a regional's seats)
+      const tot = {}; let all0 = 0; out.xm.forEach((r) => { tot[r.c] = (tot[r.c] || 0) + r.s; all0 += r.s; });
+      out.xm = out.xm.filter((r) => tot[r.c] >= 0.01 * all0); }
     try { out.cods = await all('SELECT c, o, d, sum(n) n, sum(nf) nf, sum(fare) fare, sum(rev) rev FROM leg_carrier_od_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c, o, d ORDER BY n DESC LIMIT 400', a, b, from); } catch (e) { out.cods = []; }
     try { out.cwin = await all('SELECT c, sum(w1) w1, sum(w2) w2, sum(w3) w3, sum(w1 * w1_med) m1, sum(CASE WHEN w1_med IS NULL THEN 0 ELSE w1 END) d1, sum(w2 * w2_med) m2, sum(CASE WHEN w2_med IS NULL THEN 0 ELSE w2 END) d2, sum(w3 * w3_med) m3, sum(CASE WHEN w3_med IS NULL THEN 0 ELSE w3 END) d3 FROM route_carrier_win_month WHERE a = ? AND b = ? AND ym >= ? GROUP BY c', a, b, from); } catch (e) { out.cwin = []; }
     try { out.ac = await all('SELECT c, t, s, d FROM ' + RA + ' WHERE a = ? AND b = ? ORDER BY s DESC', a, b); } catch (e) { out.ac = []; }
