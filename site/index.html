@@ -928,6 +928,70 @@ function covSheet() {
     P('The latest month is ' + esc(ymL(h.last)) + '. The DOT publishes about three months after travel.') +
     '<button class="cta" style="border-radius:12px" ' + on(() => { covOpen = false; store.set('ag_dom_intro', '1'); render(); }) + '>Got it</button></div></div>';
 }
+// Route story: a plain-language profile of one route (segment), built from the same data as the stats below it
+function routeStory(d, h, top, mi, m12, T) {
+  const L12 = (d.leg || []).filter((m) => m.ym >= d.from), LG = { n: dsum(L12, 'n'), nl: dsum(L12, 'nl'), nf: dsum(L12, 'nf'), rev: dsum(L12, 'rev'), nfl: dsum(L12, 'nfl'), revl: dsum(L12, 'revl') }, seat = lfSum(d.lf, d.from, h.last);
+  if (!seat || LG.n < 4000) return '';
+  const G = '#2EE6A6', V = '#B9A7FF', B = '#7FB7FF', O = '#FFB35C', p0 = (x) => Math.round(100 * x) + '%', $ = (x) => '$' + Math.round(x), A = dapt(top.a), Bn = dapt(top.b), pair = top.a + ' – ' + top.b;
+  let k = 0;
+  const card = (kicker, head, body, note) => '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="mut" style="font-size:12px">' + (++k) + ' · ' + esc(kicker) + '</div><div class="grot" style="font-size:20px;line-height:1.25">' + esc(head) + '</div>' + body + (note ? '<div class="mut" style="font-size:12px;line-height:1.5">' + note + '</div>' : '') + '</div>';
+  const line = (name, sub, share, val, col, go) => '<button ' + on(go || (() => {})) + ' style="display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:4px 0;min-height:44px"><span style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><span>' + esc(name) + '</span><span class="mono">' + esc(val) + '</span></span><span style="display:block;height:8px;border-radius:4px;background:#2E333B;margin:5px 0"><span style="display:block;height:8px;border-radius:4px;width:' + Math.max(2, Math.round(100 * Math.min(1, share))) + '%;background:' + col + '"></span></span>' + (sub ? '<span class="mut" style="display:block;font-size:12px">' + esc(sub) + '</span>' : '') + '</button>';
+  const badge = (t, col) => '<span style="border:1px solid ' + col + ';color:' + col + ';border-radius:999px;padding:5px 10px;font-size:12px">' + esc(t) + '</span>';
+  // badges
+  const bd = [], mine = (h.legc || []).filter((g) => g.a === top.a && g.b === top.b).sort((x, y) => y.rev - x.rev)[0];
+  if (mine) { const rk = (h.legc || []).filter((g) => g.c === mine.c).sort((x, y) => y.rev - x.rev).findIndex((g) => g === mine) + 1; if (rk && rk <= 25) bd.push(badge(dcar(mine.c) + '’s no. ' + rk + ' domestic route by revenue', G)); }
+  if (seat.d) bd.push(badge((seat.d / 2 / 365 >= 10 ? Math.round(seat.d / 2 / 365) : (seat.d / 2 / 365).toFixed(1)) + ' flights a day each way', B));
+  const ls = LG.nl / LG.n, pool = (h.legs || []).filter((g) => g.n >= 40000), me = { rev: LG.rev, s: seat.s, p: seat.p, mi, n: LG.n };
+  if (pool.length > 50 && LG.n >= 40000) { const more = pool.filter((g) => g.nl / g.n < ls).length / pool.length; if (more <= 0.1) bd.push(badge('Top ' + Math.max(1, Math.round(100 * more)) + '% for transfer share', V)); else if (more >= 0.9) bd.push(badge('Top ' + Math.max(1, Math.round(100 * (1 - more))) + '% for point-to-point share', G)); }
+  const rp = (h.legs || []).filter((g) => g.s >= 50000 && rasmAdj(g) != null), ra = rasmAdj(me);
+  if (rp.length > 50 && ra != null) { const better = rp.filter((g) => rasmAdj(g) > ra).length / rp.length; bd.push(badge(better <= 0.25 ? 'Top ' + Math.max(1, Math.round(100 * better)) + '% on revenue per seat mile' : better >= 0.75 ? 'Bottom ' + Math.max(1, Math.round(100 * (1 - better))) + '% on revenue per seat mile' : 'Mid-table on revenue per seat mile', '#9BA3AE')); }
+  let s = '<div style="display:flex;flex-wrap:wrap;gap:6px">' + bd.join('') + '</div>';
+  // 1. who is on the plane
+  const fl = LG.nfl ? LG.revl / LG.nfl : null, ft = LG.nf - LG.nfl > 0 ? (LG.rev - LG.revl) / (LG.nf - LG.nfl) : null;
+  s += card('Who is on the plane', ls >= 0.6 ? p0(ls) + ' are only flying ' + A + ' – ' + Bn : ls <= 0.4 ? p0(1 - ls) + ' are connecting to or from another flight' : 'A near-even split between local and connecting passengers',
+    '<div style="display:flex;height:26px;border-radius:8px;overflow:hidden"><div style="width:' + Math.round(100 * ls) + '%;background:' + G + '"></div><div style="flex:1;background:' + V + '"></div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><div class="mut" style="font-size:12px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + G + ';margin-right:6px"></span>Point to point</div><div class="mono" style="font-size:26px;font-weight:600">' + p0(ls) + '</div><div class="mut" style="font-size:12px">' + (fl ? 'pay ' + $(fl) : '') + '</div></div><div><div class="mut" style="font-size:12px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + V + ';margin-right:6px"></span>Transfer</div><div class="mono" style="font-size:26px;font-weight:600">' + p0(1 - ls) + '</div><div class="mut" style="font-size:12px">' + (ft ? $(ft) + ' for this flight' : '') + '</div></div></div>',
+    fM(seat.s) + ' seats a year, ' + p0(seat.lf) + ' full. A transfer passenger’s fare is split across the flights of the trip by distance.');
+  // 2. airlines on the route: load factor, fare, revenue per seat mile
+  const XS = {}; (d.xs || []).forEach((x) => { XS[x.c] = x; });
+  const al = (d.legc || []).filter((r) => REALCAR(r.c)).map((r) => { const x = XS[r.c]; if (!x || !x.p || x.s < 20000) return null; const q = r.n * SCALE / x.p; if (q < 0.5 || q > 1.2) return null; const g = { c: r.c, rev: r.rev, s: x.s, p: x.p, mi, n: r.n, nf: r.nf, nl: r.nl }; g.lf = x.p / x.s; g.r = rasm(g); g.fare = r.nf ? r.rev / r.nf : null; return g; }).filter(Boolean).sort((x, y) => y.s - x.s);
+  if (al.length) {
+    const st = dsum(al, 's'), full = al.slice().sort((x, y) => y.lf - x.lf)[0], rich = al.slice().sort((x, y) => y.r - x.r)[0];
+    s += card('How the airlines compare on this route', al.length === 1 ? dcar(al[0].c) + ' fills ' + p0(al[0].lf) + ' of its seats' : full.c === rich.c ? dcar(full.c) + ' fills the most seats and earns the most per seat mile' : dcar(full.c) + ' fills the most seats, ' + dcar(rich.c) + ' earns the most per seat mile',
+      al.map((g) => line(dcar(g.c), (g.fare ? $(g.fare) + ' a passenger · ' : '') + g.r.toFixed(1) + '¢ a seat mile · ' + p0(g.s / st) + ' of seats', g.lf, p0(g.lf) + ' full', B, () => { store.set('ag_view', 'route'); domPush({ k: 'rc', a: top.a, b: top.b, c: g.c }); })).join(''),
+      'Bars show load factor, the share of seats filled. Revenue per seat mile is fare revenue on board divided by seats times distance. Tap an airline for more.');
+  }
+  // 3. the local market
+  const cs = (d.carriers || []).filter((r) => REALCAR(r.c) && r.n >= 0.02 * T.n && r.nf);
+  if (cs.length) {
+    const c0 = cs[0], c1 = cs[1], f0 = c0.rev / c0.nf, gap = c1 ? f0 / (c1.rev / c1.nf) - 1 : 0, via = 1 - dsum(m12, 'nsn') / T.n;
+    s += card('Who wins the ' + A + ' – ' + Bn + ' traveller', !c1 ? dcar(c0.c) + ' has this market to itself' : dcar(c0.c) + ' carries ' + p0(c0.n / T.n) + ' and charges ' + (Math.abs(gap) < 0.02 ? 'about the same as ' : Math.round(100 * Math.abs(gap)) + '% ' + (gap > 0 ? 'more than ' : 'less than ')) + dcar(c1.c),
+      cs.slice(0, 5).map((r) => line(dcar(r.c), $(r.rev / r.nf) + ' average fare', r.n / T.n, p0(r.n / T.n), G, () => { store.set('ag_view', 'market'); domPush({ k: 'rc', a: top.a, b: top.b, c: r.c }); })).join(''),
+      'Bars show share of passengers whose trip starts at one airport and ends at the other. Fares are one way, before taxes.' + (via >= 0.01 ? ' Another ' + p0(via) + ' of these travellers connect somewhere else and never board the nonstop.' : ''));
+  }
+  // 4. transfer flows
+  const fl2 = (d.legod || []).filter((r) => !(r.o === top.a && r.d === top.b)).slice(0, 6), other = (r) => [r.o, r.d].filter((x) => x !== top.a && x !== top.b);
+  if (1 - ls >= 0.05 && fl2.length >= 2) {
+    const nm = (r) => { const o = other(r); return o.length === 1 ? dapt(o[0]) : r.o + ' – ' + r.d; };
+    s += card('Where transfer passengers are really going', 'Biggest flows: ' + nm(fl2[0]) + ' and ' + nm(fl2[1]),
+      '<div style="display:flex;flex-wrap:wrap;gap:6px">' + fl2.map((r) => '<button ' + on(goRoute(r.o, r.d)) + ' style="min-height:40px;border:1px solid ' + V + ';color:' + V + ';background:transparent;border-radius:999px;padding:0 12px;font-size:13px">' + esc(nm(r)) + ' · ' + (100 * r.n / LG.n).toFixed(1) + '%</button>').join('') + '</div>',
+      'Share of everyone on board. Each of these passengers changes planes at ' + A + ' or ' + Bn + ', or flies through.');
+  }
+  // 5. when the market books
+  const w = [dsum(m12, 'w1'), dsum(m12, 'w2'), dsum(m12, 'w3')], wt = w[0] + w[1] + w[2];
+  if (wt > 400) {
+    const med = ['w1', 'w2', 'w3'].map((key) => { let a = 0, b = 0; m12.forEach((m) => { if (m[key] && m[key + '_med']) { a += m[key] * m[key + '_med']; b += m[key]; } }); return b ? a / b : 0; }), lab = ['0–21 days ahead', '22–90 days ahead', '91+ days ahead'], say = ['in the last three weeks', 'one to three months ahead', 'more than three months ahead'];
+    const big = w.indexOf(Math.max.apply(null, w)), rich = med.indexOf(Math.max.apply(null, med)), money = w.map((x, i) => x * med[i]), mt = money[0] + money[1] + money[2] || 1;
+    s += card('How the revenue is built', p0(w[big] / wt) + ' book ' + say[big] + (rich === big ? ' and pay the most' : ''),
+      w.map((x, i) => line(lab[i], med[i] ? 'typical fare ' + $(med[i]) + ' · roughly ' + p0(money[i] / mt) + ' of the money' : '', x / wt, p0(x / wt), O)).join(''),
+      'Tickets for the ' + pair + ' market by how far ahead they were bought. Money shares are estimates from typical fares.');
+  }
+  // 6. $0 fares
+  const z = (T.n - T.nf) / T.n, zc = (d.carriers || []).filter((r) => REALCAR(r.c) && r.n >= 0.05 * T.n).slice(0, 2);
+  if (T.n > 2000) s += card('Free seats', z < 0.005 ? 'Almost nobody flies this market on a $0 fare' : 'About 1 ticket in ' + Math.max(2, Math.round(1 / z)) + ' has a $0 fare',
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' + zc.map((r) => '<div style="background:#0C0E11;border:1px solid #2E333B;border-radius:12px;padding:12px"><div class="mut" style="font-size:12px">' + esc(dcar(r.c)) + '</div><div class="mono" style="font-size:24px;font-weight:600">' + p0((r.n - r.nf) / r.n) + '</div></div>').join('') + '</div>',
+    'Mostly mileage awards. Counted on tickets in the ' + pair + ' market.');
+  return s;
+}
 function domView(v) {
   const top = DOM.stack[DOM.stack.length - 1], h = DOM.data.home;
   domGet('home', '/api/dom/home');
@@ -942,6 +1006,8 @@ function domView(v) {
   const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes. ' + esc(ymL(h.last)) + ' is the latest month of tickets the DOT has published' + (lfLast ? '; load factors run to ' + esc(ymL(lfLast)) : '') + '. New months arrive about three months after travel. Market rankings cover every O&amp;D with at least 2,500 passengers a year. Smaller markets open from search.<br><br>For general knowledge. For professional analysis, visit <a href="https://reperio.travel" target="_blank" rel="noopener" style="color:#2EE6A6">reperio.travel</a>.</div>';
   if (!top) {
     s += '<div><div class="eye">US DOMESTIC · ' + esc(period.toUpperCase()) + '</div><h1>Domestic</h1><div class="mut" style="margin-top:6px;font-size:13px">Where people fly inside the United States and what they pay, from origin to final destination.</div></div>';
+    { const pool = (h.legs || []).slice().sort((x, y) => y.n - x.n).slice(0, 250); if (pool.length) { const day = Math.floor(Date.now() / 864e5), g = pool[(day * 37 + (DOM.storyN || 0) * 101) % pool.length];
+      s += '<div class="card" style="border-color:#2EE6A6;display:flex;flex-direction:column;gap:10px"><div class="eye">' + (DOM.storyN ? 'ROUTE STORY' : 'ROUTE STORY OF THE DAY') + '</div><div class="grot" style="font-size:28px;letter-spacing:-.5px">' + esc(g.a + ' – ' + g.b) + '</div><div class="mut" style="font-size:13px">' + esc(dapt(g.a) + ' – ' + dapt(g.b)) + '. Who is on the plane, who fills it best, and where the money comes from.</div><div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><button class="cta" style="border-radius:12px" ' + on(goRoute(g.a, g.b)) + '>Read the story</button><button class="ghost" ' + on(() => { DOM.storyN = (DOM.storyN || 0) + 1; render(); }) + '>Another</button></div></div>'; } }
     s += '<button ' + on(() => { covOpen = true; render(); }) + ' style="text-align:left;border:1.5px solid #2EE6A6;background:#2EE6A61F;color:#F2F4F7;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;width:100%"><b>Small markets are not in the rankings.</b> Covers about ' + Math.round(100 * covShare(h)) + '% of domestic passengers. <span style="color:#2EE6A6">What is covered ›</span></button>';
     if (!store.get('ag_dom_intro') && !covOpen) { covOpen = true; }
     s += '<input id="dq" value="' + esc(DOM.q) + '" aria-label="Search" autocomplete="off" placeholder="Search airport, airline, or a market like JFK LAX" style="min-height:48px;border-radius:14px;border:1px solid #3E444E;background:#1B1E23;color:#F2F4F7;padding:0 16px;font-size:16px">';
@@ -988,6 +1054,7 @@ function domView(v) {
     const mi = d.months[0].mi, nsn = dsum(m12, 'nsn'), w = [dsum(m12, 'w1'), dsum(m12, 'w2'), dsum(m12, 'w3')], wt = w[0] + w[1] + w[2];
     const rk = rank(h.routes, (r) => r.a === top.a && r.b === top.b), ci = FD.routes.findIndex((r) => (r.a === top.a && r.b === top.b) || (r.a === top.b && r.b === top.a));
     s += '<div><div class="eye">' + (store.get('ag_view') === 'route' ? 'ROUTE' : 'MARKET') + ' · ' + esc(period.toUpperCase()) + '</div><h1 style="font-size:40px;letter-spacing:-1px">' + esc(top.a + ' – ' + top.b) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(dapt(top.a) + ' – ' + dapt(top.b) + ' · ' + fN(mi) + ' miles nonstop') + '</div></div>';
+    const story = routeStory(d, h, top, mi, m12, T); if (story) s += story + dhead('STATS FOR NERDS');
     const VS = viewSwitch(); s += VS.html;
     if (VS.seg) {
       const L12 = (d.leg || []).filter((m) => m.ym >= d.from), LG = { n: dsum(L12, 'n'), nl: dsum(L12, 'nl'), nf: dsum(L12, 'nf'), rev: dsum(L12, 'rev'), nfl: dsum(L12, 'nfl'), revl: dsum(L12, 'revl') }, seat = lfSum(d.lf, d.from, h.last);
