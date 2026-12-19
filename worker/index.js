@@ -113,7 +113,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v15/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v16/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -146,7 +146,7 @@ async function domestic(url, env) {
     for (const c of out.carriers.filter((x) => x.c !== '--' && x.c !== '99').slice(0, 10)) out.hubs.push({ c: c.c, list: await all('SELECT apt, sum(n) n, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 6', c.c, from) });
     // Aircraft mix at each big airline's main airports, for quiz questions. Rows [airline, airport, aircraft type, seats]
     out.hubac = [];
-    try { for (const hb of out.hubs.slice(0, 6)) { const apts = hb.list.slice(0, 5).map((x) => x.apt); if (apts.length < 2) continue;
+    try { for (const hb of out.hubs.slice(0, 10)) { const apts = hb.list.slice(0, 5).map((x) => x.apt); if (apts.length < 2) continue;
       const rows = await all('SELECT apt, t, sum(s) s FROM (SELECT a apt, t, s FROM route_aircraft WHERE c = ?1 UNION ALL SELECT b apt, t, s FROM route_aircraft WHERE c = ?1) WHERE apt IN (' + apts.map((x) => "'" + x.replace(/[^A-Z0-9]/g, '') + "'").join(',') + ') GROUP BY apt, t HAVING sum(s) >= 20000', hb.c);
       rows.forEach((r) => out.hubac.push([hb.c, r.apt, r.t, r.s])); } } catch (e) { out.hubac = []; }
     // Routes mostly flown with lie-flat cabins: widebodies, A321s averaging under 165 seats a flight (transcontinental and XLR layouts), 757-200s under 180

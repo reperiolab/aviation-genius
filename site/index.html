@@ -274,7 +274,7 @@ const DQ = {}, QPIN = {};
 // Story-style quiz questions: top airline on a route, an airline's most-used aircraft, aircraft mix at hubs
 function storyQuestion(n) {
   const h = DOM.data.home, r = rng(n * 15485863 + 7), pick = (a) => a[Math.floor(r() * a.length)], base = { clues: [] }, p0 = (x) => Math.round(100 * x) + '%';
-  const kind = Math.floor(r() * 4);
+  const kind = Math.floor(r() * 7);
   if (kind === 0 && h) { // top airline on a domestic route
     const by = {}; (h.legc || []).forEach((g) => { (by[g.a + '|' + g.b] = by[g.a + '|' + g.b] || []).push(g); });
     const keys = Object.keys(by).filter((k) => by[k].length >= 3 && by[k].reduce((t, g) => t + g.p, 0) >= 400000);
@@ -286,14 +286,24 @@ function storyQuestion(n) {
     for (let t = 0; t < 30; t++) { const rt = pick(pool), L = ranking('al', 'pax', 'rt', rt.id); if (L.length < 3 || L[0].x.p < L[1].x.p * 1.1) continue;
       return Object.assign({}, base, { eyebrow: 'TOP AIRLINE · INTERNATIONAL', title: 'Which airline carries the most passengers on ' + ename('rt', rt.id) + ' (' + esub('rt', rt.id).split(' · ')[0] + ')?', opts: shuffle(L.slice(0, 4).map((x, i) => ({ label: ename('al', x.id), ok: i === 0 })), r), fact: L.slice(0, 3).map((x) => ename('al', x.id) + ' ' + p0(x.x.p / rt.x.p)).join(', ') + ' of passengers.', link: { t: 'rt', id: rt.id } }); }
   }
+  if (kind === 4 || kind === 5) { // top airline between the US and a country
+    const pool = ranking('co', 'pax').slice(0, 50);
+    for (let t = 0; t < 30; t++) { const co = pick(pool), L = ranking('al', 'pax', 'co', co.id); if (L.length < 3 || L[0].x.p < L[1].x.p * 1.08) continue;
+      return Object.assign({}, base, { eyebrow: 'TOP AIRLINE · INTERNATIONAL', title: 'Which airline carries the most passengers between the US and ' + COUNTRIES[co.id] + '? ' + flag(COUNTRIES[co.id]).trim(), opts: shuffle(L.slice(0, 4).map((x, i) => ({ label: ename('al', x.id), ok: i === 0 })), r), fact: L.slice(0, 3).map((x) => ename('al', x.id) + ' ' + p0(x.x.p / co.x.p)).join(', ') + ' of passengers.', link: { t: 'co', id: co.id } }); }
+  }
+  if (kind === 6) { // top airline between a foreign airport and the US
+    const pool = ranking('ap', 'pax').filter((x) => !D.apt[x.id][3]).slice(0, 70);
+    for (let t = 0; t < 30; t++) { const ap = pick(pool), L = ranking('al', 'pax', 'ap', ap.id); if (L.length < 3 || L[0].x.p < L[1].x.p * 1.08) continue;
+      return Object.assign({}, base, { eyebrow: 'TOP AIRLINE · INTERNATIONAL', title: 'Which airline carries the most passengers between ' + D.apt[ap.id][1] + ' (' + D.apt[ap.id][0] + ') and the US?', opts: shuffle(L.slice(0, 4).map((x, i) => ({ label: ename('al', x.id), ok: i === 0 })), r), fact: L.slice(0, 3).map((x) => ename('al', x.id) + ' ' + p0(x.x.p / ap.x.p)).join(', ') + ' of passengers.', link: { t: 'ap', id: ap.id } }); }
+  }
   if (kind === 2) { // an airline's most-used aircraft on US international routes
     const pool = ranking('al', 'pax').slice(0, 70);
-    for (let t = 0; t < 30; t++) { const al = pick(pool), L = ranking('ac', 'pax', 'al', al.id).slice().sort((x, y) => y.x.s - x.x.s); if (L.length < 3 || L[0].x.s < L[1].x.s * 1.15) continue;
+    for (let t = 0; t < 30; t++) { const al = pool[(Math.floor(n / 2) * 11 + t * 3) % pool.length], L = ranking('ac', 'pax', 'al', al.id).slice().sort((x, y) => y.x.s - x.x.s); if (L.length < 3 || L[0].x.s < L[1].x.s * 1.15) continue;
       return Object.assign({}, base, { eyebrow: 'FLEET · INTERNATIONAL', title: 'Which aircraft does ' + ename('al', al.id) + ' fly most on its US international routes?', opts: shuffle(L.slice(0, 4).map((x, i) => ({ label: ename('ac', x.id), ok: i === 0 })), r), fact: L.slice(0, 3).map((x) => ename('ac', x.id) + ' ' + p0(x.x.s / al.x.s)).join(', ') + ' of its seats.', link: { t: 'al', id: al.id } }); }
   }
   if (h && (h.hubac || []).length) { // aircraft mix at an airline's hubs
     const cs = Array.from(new Set(h.hubac.map((x) => x[0])));
-    for (let t = 0; t < 40; t++) { const c = pick(cs), rows = h.hubac.filter((x) => x[0] === c), apts = Array.from(new Set(rows.map((x) => x[1]))), tot = {}; rows.forEach((x) => { tot[x[1]] = (tot[x[1]] || 0) + x[3]; });
+    for (let t = 0; t < 40; t++) { const c = cs[(Math.floor(n / 2) * 7 + t) % cs.length], rows = h.hubac.filter((x) => x[0] === c), apts = Array.from(new Set(rows.map((x) => x[1]))), tot = {}; rows.forEach((x) => { tot[x[1]] = (tot[x[1]] || 0) + x[3]; });
       const types = Array.from(new Set(rows.map((x) => x[2]))).filter((ty) => ACN[Number(ty)]), ty = pick(types), sh = (ap) => { const x = rows.filter((y) => y[1] === ap && y[2] === ty)[0]; return x ? x[3] / tot[ap] : 0; };
       const a = pick(apts), b = pick(apts); if (a === b) continue; const hi = sh(a) >= sh(b) ? a : b, lo = hi === a ? b : a; if (sh(hi) < 0.08 || sh(hi) - sh(lo) < 0.06) continue;
       return Object.assign({}, base, { eyebrow: 'HUBS AND AIRCRAFT · DOMESTIC', title: 'At which ' + dcar(c) + ' airport does the ' + ACN[Number(ty)] + ' fly a bigger share of its seats?', opts: shuffle([{ label: dapt(hi) + ' (' + hi + ')', ok: true }, { label: dapt(lo) + ' (' + lo + ')', ok: false }], r), fact: dapt(hi) + ': ' + p0(sh(hi)) + ' of ' + dcar(c) + '’s seats there. ' + dapt(lo) + ': ' + p0(sh(lo)) + '. Flights ' + dcar(c) + ' operates itself.', link: { t: 'ap', id: 0 }, dlink: { k: 'carrier', id: c }, dlabel: 'Open ' + dcar(c) + ' in Domestic' }); }
@@ -321,7 +331,8 @@ function leagueCard() {
   if (LG && LG.top && LG.top.length) h += '<div class="mut" style="font-size:12px;margin-top:4px">League</div>' + LG.top.slice(0, 10).map((r, i) => '<div style="display:flex;justify-content:space-between;font-size:15px;padding:4px 0' + (r.me ? ';font-weight:700;color:#0F6E56' : '') + '"><span><span class="mono mut" style="display:inline-block;width:26px">' + (i + 1) + '</span>' + esc(r.nick) + '</span><span class="mono">' + fN(r.points) + '</span></div>').join('');
   return h + '</div>';
 }
-function question(n, depth) {
+function question(n, depth) { const keep = HAUL; HAUL = ''; try { return questionRaw(n, depth); } finally { HAUL = keep; } }
+function questionRaw(n, depth) {
   if (DQ[n]) return DQ[n];
   if (!QPIN[n] && n % 2 === 0) { let q = null; try { q = storyQuestion(n); } catch (e) {} if (q) return (DQ[n] = q); }
   if (!QPIN[n] && n % 4 === 1) { let q = null; try { if (DOM.data.home) q = domQuestion(n); } catch (e) {} if (q) return (DQ[n] = q); }
