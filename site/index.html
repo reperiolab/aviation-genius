@@ -1040,6 +1040,20 @@ function odSheet() {
 }
 let AGV = null; const agVer = (first) => fetch('/', { method: 'HEAD', cache: 'no-store' }).then((r) => { const e = r.headers.get('etag'); if (!e) return; if (first || !AGV) AGV = e; else if (e !== AGV) location.reload(); }).catch(() => {});
 agVer(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) agVer(false); });
+// Install prompt: shown on opening in a browser tab, not when already running as an installed app. "Not now" hides it for a week.
+let instEvt = null, instOpen = false;
+const instIsApp = () => { try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; } };
+try { window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instEvt = e; render(); }); window.addEventListener('appinstalled', () => { instOpen = false; store.set('ag_inst', 'done'); render(); }); } catch (e) {}
+(() => { const v = store.get('ag_inst'); if (instIsApp() || v === 'done') return; if (v && Date.now() - Number(v) < 7 * 864e5) return; instOpen = true; })();
+function instSheet() {
+  const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), close = () => { instOpen = false; store.set('ag_inst', String(Date.now())); render(); };
+  const step = (n, t) => '<div style="display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45"><span class="mono" style="flex:none;width:26px;height:26px;border-radius:50%;background:#0F6E56;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:13px">' + n + '</span><span>' + t + '</span></div>';
+  let body;
+  if (instEvt) body = '<button class="cta" style="border-radius:12px" ' + on(() => { const e = instEvt; instEvt = null; try { e.prompt(); e.userChoice.then((c) => { if (c && c.outcome === 'accepted') { instOpen = false; store.set('ag_inst', 'done'); } render(); }); } catch (x) {} }) + '>Install the app</button>';
+  else if (ios) body = step(1, 'Open this page in <b>Safari</b>.') + step(2, 'Tap the <b>Share</b> button at the bottom of the screen.') + step(3, 'Choose <b>Add to Home Screen</b>, then <b>Add</b>.') + step(4, 'Open Aviation Genius from your Home Screen.');
+  else body = step(1, 'Open the browser menu (three dots).') + step(2, 'Choose <b>Install app</b> or <b>Add to Home screen</b>.') + step(3, 'Open Aviation Genius from your Home screen.');
+  return '<div class="sheet"><div><div class="eye">MORE FUN AS AN APP</div><div class="grot" style="font-size:24px;letter-spacing:-.4px">Install Aviation Genius</div><div style="font-size:14px;line-height:1.5;color:#3D3D3A">It opens full screen from your Home Screen, with no browser bars. It is free and takes a few seconds.</div>' + body + '<button class="ghost" ' + on(close) + '>Not now</button></div></div>';
+}
 let covOpen = false;
 function covShare(h) { const tot = dsum(h.months.slice(-12), 'n'); return tot ? dsum(h.routes, 'n') / tot : 0; }
 function covSheet() {
@@ -1353,6 +1367,7 @@ function render() {
   h += '<div class="nav">' + navBtn('International', 'intl', isIntl, compTo(v.goExplore)) + navBtn('Domestic', 'dom', isDom, tabTo('dom')) + navBtn('Play', 'play', !wtab && v.isPlay, compTo(v.goPlay)) + navBtn('About', 'about', wtab === 'about', tabTo('about')) + '</div>';
   if (v.sheetOpen) h += '<div class="sheet"><div><div class="eye">' + esc(v.sheetEyebrow) + '</div><div class="grot" style="font-size:26px;letter-spacing:-.4px">' + esc(v.sheetTitle) + '</div><div style="font-size:14px;line-height:1.5;color:#3D3D3A">' + esc(v.sheetBody) + '</div><button class="cta" style="margin-top:6px;border-radius:12px" ' + on(v.sheetCta) + '> ' + esc(v.sheetCtaLabel) + '</button>' + (v.hasAlt ? '<button class="ghost" style="min-height:50px;font-weight:600;font-size:15px;border-radius:12px" ' + on(v.sheetAlt) + '>' + esc(v.altLabel) + '</button>' : '') + '<div class="mut" style="font-size:12px;text-align:center">' + esc(v.sheetNote) + '</div><button ' + on(v.closeSheet) + ' style="min-height:46px;border:0;background:transparent;color:#6F6E69;font-size:14px">Close</button></div></div>';
   if (ppOpen) h += '<div class="sheet"><div style="max-height:86%;overflow:auto"><div class="eye">PRIVACY POLICY</div><div class="pp open">' + PRIV + '</div><button ' + on(() => { ppOpen = false; render(); }) + ' style="min-height:46px;border:0;background:transparent;color:#0F6E56;font-size:14px;width:100%">Close</button></div></div>';
+  if (instOpen && !covOpen) h += instSheet();
   if (covOpen && wtab === 'dom' && DOM.data.home) h += covSheet();
   else if (odOpen && wtab === 'dom' && DOM.stack.length && (DOM.stack[DOM.stack.length - 1].k === 'route' || DOM.stack[DOM.stack.length - 1].k === 'rc')) h += odSheet();
   if (fbOpen) h += fbSheet();
