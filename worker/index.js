@@ -22,6 +22,7 @@ export default {
     if (request.method === 'GET' && url.pathname.startsWith('/api/voice/')) return voice(url, env);
     if (request.method === 'GET' && url.pathname === '/api/report') return report(url, env);
     if (request.method === 'GET' && url.pathname === '/api/invites') return invites(url, env);
+    if (url.pathname === '/api/league') { try { return await league(request, url, env); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 200) }, 500); } }
     if (request.method !== 'POST') return json({ ok: false }, 405);
     let body = {};
     try { body = await request.json(); } catch (e) {}
@@ -112,7 +113,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v12/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v13/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -143,6 +144,11 @@ async function domestic(url, env) {
     } catch (e) { out.legc = []; }
     out.hubs = [];
     for (const c of out.carriers.filter((x) => x.c !== '--' && x.c !== '99').slice(0, 10)) out.hubs.push({ c: c.c, list: await all('SELECT apt, sum(n) n, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 6', c.c, from) });
+    // Aircraft mix at each big airline's main airports, for quiz questions. Rows [airline, airport, aircraft type, seats]
+    out.hubac = [];
+    try { for (const hb of out.hubs.slice(0, 6)) { const apts = hb.list.slice(0, 5).map((x) => x.apt); if (apts.length < 2) continue;
+      const rows = await all('SELECT apt, t, sum(s) s FROM (SELECT a apt, t, s FROM route_aircraft WHERE c = ?1 UNION ALL SELECT b apt, t, s FROM route_aircraft WHERE c = ?1) WHERE apt IN (' + apts.map((x) => "'" + x.replace(/[^A-Z0-9]/g, '') + "'").join(',') + ') GROUP BY apt, t HAVING sum(s) >= 20000', hb.c);
+      rows.forEach((r) => out.hubac.push([hb.c, r.apt, r.t, r.s])); } } catch (e) { out.hubac = []; }
     out.lf = await lf('all'); out.lfr = await lfGroup('r', 20000); out.lfa = await lfGroup('a', 100000); out.lfc = await lfGroup('c', 100000);
   } else if (what === 'route') {
     out.months = await all('SELECT ym, n, nf, rev, mi, nsn, ns_med, cx_med, w1, w1_med, w2, w2_med, w3, w3_med FROM route_month WHERE a = ? AND b = ? ORDER BY ym', a, b);
@@ -258,4 +264,27 @@ async function invites(url, env) {
   const code = u.code || await giveCode(env, u.email);
   const used = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(code).first();
   return new Response(JSON.stringify({ ok: true, code, used: used.n, left: Math.max(0, INVITES - used.n) }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
+// Quiz league: a nickname and a points total per device. Only devices that have entered the app can post a score.
+async function league(request, url, env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS quiz_league (device TEXT PRIMARY KEY, nick TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0, updated_at TEXT)').run();
+  let device = clean(url.searchParams.get('device'), 40);
+  if (request.method === 'POST') {
+    const b = await request.json().catch(() => ({})); device = clean(b.device, 40);
+    const known = device && await env.DB.prepare('SELECT email FROM devices WHERE device = ?').bind(device).first();
+    if (!known) return json({ ok: false }, 403);
+    const nick = String(b.nick || '').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    const points = Math.max(0, Math.min(1000000, Math.floor(Number(b.points) || 0)));
+    if (nick.length < 2) return json({ ok: false, error: 'nick' }, 400);
+    const prev = await env.DB.prepare('SELECT points FROM quiz_league WHERE device = ?').bind(device).first();
+    // points can only grow, and by a bounded step per update, so a single request cannot post an arbitrary score
+    const next = prev ? Math.max(prev.points, Math.min(points, prev.points + 500)) : Math.min(points, 500);
+    await env.DB.prepare('INSERT INTO quiz_league (device, nick, points, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(device) DO UPDATE SET nick = ?2, points = ?3, updated_at = ?4').bind(device, nick, next, new Date().toISOString()).run();
+  }
+  const top = (await env.DB.prepare('SELECT nick, points, device FROM quiz_league ORDER BY points DESC, updated_at ASC LIMIT 20').all()).results;
+  const me = device ? await env.DB.prepare('SELECT nick, points FROM quiz_league WHERE device = ?').bind(device).first() : null;
+  const rank = me ? (await env.DB.prepare('SELECT count(*) n FROM quiz_league WHERE points > ?').bind(me.points).first()).n + 1 : null;
+  const total = (await env.DB.prepare('SELECT count(*) n FROM quiz_league').first()).n;
+  return new Response(JSON.stringify({ ok: true, top: top.map((r) => ({ nick: r.nick, points: r.points, me: !!device && r.device === device })), me, rank, total }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }

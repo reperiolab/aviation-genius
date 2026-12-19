@@ -267,9 +267,60 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 function shuffle(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
 const QCACHE = {};
 const DQ = {}, QPIN = {};
+// Story-style quiz questions: top airline on a route, an airline's most-used aircraft, aircraft mix at hubs
+function storyQuestion(n) {
+  const h = DOM.data.home, r = rng(n * 15485863 + 7), pick = (a) => a[Math.floor(r() * a.length)], base = { clues: [] }, p0 = (x) => Math.round(100 * x) + '%';
+  const kind = Math.floor(r() * 4);
+  if (kind === 0 && h) { // top airline on a domestic route
+    const by = {}; (h.legc || []).forEach((g) => { (by[g.a + '|' + g.b] = by[g.a + '|' + g.b] || []).push(g); });
+    const keys = Object.keys(by).filter((k) => by[k].length >= 3 && by[k].reduce((t, g) => t + g.p, 0) >= 400000);
+    for (let t = 0; t < 20 && keys.length; t++) { const L = by[pick(keys)].slice().sort((x, y) => y.p - x.p), tot = L.reduce((s, g) => s + g.p, 0); if (L[0].p < L[1].p * 1.1) continue;
+      return Object.assign({}, base, { eyebrow: 'TOP AIRLINE · DOMESTIC', title: 'Which airline carries the most passengers on ' + L[0].a + ' – ' + L[0].b + ' (' + dapt(L[0].a) + ' – ' + dapt(L[0].b) + ')?', opts: shuffle(L.slice(0, 4).map((g, i) => ({ label: dcar(g.c), ok: i === 0 })), r), fact: L.slice(0, 3).map((g) => dcar(g.c) + ' ' + p0(g.p / tot)).join(', ') + ' of passengers on board.', link: { t: 'ap', id: 0 }, dlink: { k: 'route', a: L[0].a, b: L[0].b }, dlabel: 'Read the ' + L[0].a + ' – ' + L[0].b + ' story' }); }
+  }
+  if (kind === 1) { // top airline on an international route
+    const pool = ranking('rt', 'pax').slice(0, 300);
+    for (let t = 0; t < 30; t++) { const rt = pick(pool), L = ranking('al', 'pax', 'rt', rt.id); if (L.length < 3 || L[0].x.p < L[1].x.p * 1.1) continue;
+      return Object.assign({}, base, { eyebrow: 'TOP AIRLINE · INTERNATIONAL', title: 'Which airline carries the most passengers on ' + ename('rt', rt.id) + ' (' + esub('rt', rt.id).split(' · ')[0] + ')?', opts: shuffle(L.slice(0, 4).map((x, i) => ({ label: ename('al', x.id), ok: i === 0 })), r), fact: L.slice(0, 3).map((x) => ename('al', x.id) + ' ' + p0(x.x.p / rt.x.p)).join(', ') + ' of passengers.', link: { t: 'rt', id: rt.id } }); }
+  }
+  if (kind === 2) { // an airline's most-used aircraft on US international routes
+    const pool = ranking('al', 'pax').slice(0, 70);
+    for (let t = 0; t < 30; t++) { const al = pick(pool), L = ranking('ac', 'pax', 'al', al.id).slice().sort((x, y) => y.x.s - x.x.s); if (L.length < 3 || L[0].x.s < L[1].x.s * 1.15) continue;
+      return Object.assign({}, base, { eyebrow: 'FLEET · INTERNATIONAL', title: 'Which aircraft does ' + ename('al', al.id) + ' fly most on its US international routes?', opts: shuffle(L.slice(0, 4).map((x, i) => ({ label: ename('ac', x.id), ok: i === 0 })), r), fact: L.slice(0, 3).map((x) => ename('ac', x.id) + ' ' + p0(x.x.s / al.x.s)).join(', ') + ' of its seats.', link: { t: 'al', id: al.id } }); }
+  }
+  if (h && (h.hubac || []).length) { // aircraft mix at an airline's hubs
+    const cs = Array.from(new Set(h.hubac.map((x) => x[0])));
+    for (let t = 0; t < 40; t++) { const c = pick(cs), rows = h.hubac.filter((x) => x[0] === c), apts = Array.from(new Set(rows.map((x) => x[1]))), tot = {}; rows.forEach((x) => { tot[x[1]] = (tot[x[1]] || 0) + x[3]; });
+      const types = Array.from(new Set(rows.map((x) => x[2]))).filter((ty) => ACN[Number(ty)]), ty = pick(types), sh = (ap) => { const x = rows.filter((y) => y[1] === ap && y[2] === ty)[0]; return x ? x[3] / tot[ap] : 0; };
+      const a = pick(apts), b = pick(apts); if (a === b) continue; const hi = sh(a) >= sh(b) ? a : b, lo = hi === a ? b : a; if (sh(hi) < 0.08 || sh(hi) - sh(lo) < 0.06) continue;
+      return Object.assign({}, base, { eyebrow: 'HUBS AND AIRCRAFT · DOMESTIC', title: 'At which ' + dcar(c) + ' airport does the ' + ACN[Number(ty)] + ' fly a bigger share of its seats?', opts: shuffle([{ label: dapt(hi) + ' (' + hi + ')', ok: true }, { label: dapt(lo) + ' (' + lo + ')', ok: false }], r), fact: dapt(hi) + ': ' + p0(sh(hi)) + ' of ' + dcar(c) + '’s seats there. ' + dapt(lo) + ': ' + p0(sh(lo)) + '. Flights ' + dcar(c) + ' operates itself.', link: { t: 'ap', id: 0 }, dlink: { k: 'carrier', id: c }, dlabel: 'Open ' + dcar(c) + ' in Domestic' }); }
+  }
+  return null;
+}
+// Points and league
+const PTS = { get() { return Number(store.get('ag_pts') || 0); }, nick() { return store.get('ag_nick') || ''; } };
+let LG = null, lgMsg = '';
+function lgLoad(force) { if (LG && !force) return; LG = LG || { loading: true }; fetch('/api/league?device=' + encodeURIComponent(DEVICE)).then((r) => r.json()).then((j) => { LG = j; if (j.me && j.me.points > PTS.get()) store.set('ag_pts', String(j.me.points)); render(); }).catch(() => { LG = { fail: true }; }); }
+function lgPost() { const nick = PTS.nick(); if (!nick) return; fetch('/api/league', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: DEVICE, nick, points: PTS.get() }) }).then((r) => r.json()).then((j) => { if (j && j.ok) { LG = j; render(); } }).catch(() => {}); }
+function addPts(k) { store.set('ag_pts', String(PTS.get() + k)); lgPost(); }
+function lgShare() {
+  const code = store.get('ag_code') || (INV && INV.code) || '', link = location.origin + '/' + (code ? '?invite=' + encodeURIComponent(code) : ''), text = 'I have ' + fN(PTS.get()) + ' points on the Aviation Genius quiz' + (LG && LG.rank ? ', no. ' + LG.rank + ' in the league' : '') + '. Can you beat me?' + (code ? ' Invite code: ' + code : '');
+  if (navigator.share) { navigator.share({ title: 'Aviation Genius quiz', text, url: link }).catch(() => {}); return; }
+  const done = (m) => { lgMsg = m; render(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(() => done('Copied. Paste it in a message.')).catch(() => done(link)); else done(link);
+}
+function leagueCard() {
+  lgLoad(); if (!store.get('ag_code')) invLoad();
+  const nick = PTS.nick(); let h = '<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="mut" style="font-size:12px">Your points</div><div class="mut" style="font-size:12px">' + (LG && LG.rank ? 'No. ' + LG.rank + ' of ' + LG.total : '') + '</div></div><div class="mono" style="font-size:34px;font-weight:600">' + fN(PTS.get()) + '</div>';
+  if (!nick) h += '<div class="mut" style="font-size:13px">Pick a nickname to join the league. 10 points for each correct answer.</div><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="nk" maxlength="16" autocomplete="off" placeholder="Nickname" aria-label="Nickname" style="min-height:48px;border-radius:12px;border:1px solid #CFCBBF;background:#FFFFFF;color:#1F1E1D;padding:0 14px;font-size:16px"><button class="cta" style="border-radius:12px;padding:0 18px" ' + on(() => { const el = document.getElementById('nk'), v = (el && el.value || '').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16); if (v.length < 2) { lgMsg = 'Use at least 2 letters or numbers.'; render(); return; } lgMsg = ''; store.set('ag_nick', v); lgPost(); render(); }) + '>Join</button></div><div class="mut" style="font-size:12px">Your nickname and points are shown to other players. Do not use your full name if you prefer to stay private.</div>';
+  else h += '<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center"><div style="font-size:14px">Playing as <b>' + esc(nick) + '</b> <button ' + on(() => { store.set('ag_nick', ''); render(); }) + ' style="border:0;background:transparent;color:#0F6E56;font-size:13px;min-height:44px">Change</button></div><button class="ghost" style="padding:0 16px" ' + on(lgShare) + '>Share</button></div>';
+  if (lgMsg) h += '<div class="mut" style="font-size:13px">' + esc(lgMsg) + '</div>';
+  if (LG && LG.top && LG.top.length) h += '<div class="mut" style="font-size:12px;margin-top:4px">League</div>' + LG.top.slice(0, 10).map((r, i) => '<div style="display:flex;justify-content:space-between;font-size:15px;padding:4px 0' + (r.me ? ';font-weight:700;color:#0F6E56' : '') + '"><span><span class="mono mut" style="display:inline-block;width:26px">' + (i + 1) + '</span>' + esc(r.nick) + '</span><span class="mono">' + fN(r.points) + '</span></div>').join('');
+  return h + '</div>';
+}
 function question(n, depth) {
   if (DQ[n]) return DQ[n];
-  if (!QPIN[n] && n % 2 === 1) { let q = null; try { if (DOM.data.home) q = domQuestion(n); } catch (e) {} if (q) return (DQ[n] = q); }
+  if (!QPIN[n] && n % 2 === 0) { let q = null; try { q = storyQuestion(n); } catch (e) {} if (q) return (DQ[n] = q); }
+  if (!QPIN[n] && n % 4 === 1) { let q = null; try { if (DOM.data.home) q = domQuestion(n); } catch (e) {} if (q) return (DQ[n] = q); }
   QPIN[n] = 1;
   return questionIntl(n, depth);
 }
@@ -435,7 +486,7 @@ class Component extends DCLogic {
       let border = '#E3E0D6', color = '#1F1E1D', mark = '';
       if (qpick && o.ok) { border = '#0F6E56'; color = '#0F6E56'; mark = 'Correct answer'; }
       else if (qpick === o.label) { border = '#D14A3A'; color = '#D14A3A'; mark = 'Your pick'; }
-      return { label: o.label, border, color, mark, pick: () => { if (!qpick) this.setState({ qpick: o.label, score: score + (o.ok ? 1 : 0), qdone: qdone + 1, qstreak: o.ok ? qstreak + 1 : 0, bonus: o.ok && bonus < 5 ? bonus + 1 : bonus, won: o.ok && bonus < 5 }); } };
+      return { label: o.label, border, color, mark, pick: () => { if (!qpick && o.ok) addPts(10); if (!qpick) this.setState({ qpick: o.label, score: score + (o.ok ? 1 : 0), qdone: qdone + 1, qstreak: o.ok ? qstreak + 1 : 0, bonus: o.ok && bonus < 5 ? bonus + 1 : bonus, won: o.ok && bonus < 5 }); } };
     });
     const fsel = s.fsel == null ? -1 : s.fsel, fquery = s.fquery || '', ftrip = s.ftrip || 'rt', fcar = s.fcar || '', famt = s.famt || '', fchk = s.fchk || 0;
     let fareRows = [], fareCtx = [], fareAir = [], fareChips = [], fr = null, fres = null;
@@ -775,14 +826,14 @@ function faresView(v) {
   return h + '</div>';
 }
 function play(v) {
-  let h = '<div class="col" style="gap:14px;max-width:640px;width:100%;margin:0 auto"><div><div class="eye">QUIZ</div><h1>Play</h1></div><div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="mut" style="font-size:12px">' + esc(v.quizEyebrow.charAt(0) + v.quizEyebrow.slice(1).toLowerCase()) + '</div><div class="grot" style="font-size:22px;line-height:1.25">' + esc(v.quizTitle) + '</div><div class="mut" style="font-size:12px">' + esc(v.scoreLine) + '</div></div>';
+  let h = '<div class="col" style="gap:14px;max-width:640px;width:100%;margin:0 auto"><div><div class="eye">QUIZ</div><h1>Play</h1></div>' + leagueCard() + '<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="mut" style="font-size:12px">' + esc(v.quizEyebrow.charAt(0) + v.quizEyebrow.slice(1).toLowerCase()) + '</div><div class="grot" style="font-size:22px;line-height:1.25">' + esc(v.quizTitle) + '</div><div class="mut" style="font-size:12px">' + esc(v.scoreLine) + '</div></div>';
   if (v.hasClues) h += '<div class="col" style="background:#F0EEE6;border:1px solid #E3E0D6;border-radius:14px;padding:14px;gap:8px">' + v.clues.map((n) => '<div class="kv"><span class="mut">' + esc(n.k) + '</span><span>' + esc(n.v) + '</span></div>').join('') + '</div>';
   h += '<div class="col" style="gap:10px">' + v.options.map((o) => '<button ' + on(o.pick) + ' class="grot" style="min-height:56px;padding:8px 14px;border-radius:14px;background:#FFFFFF;border:1.5px solid ' + o.border + ';color:' + o.color + ';font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left"><span>' + esc(o.label) + '</span><span style="font-family:Inter,sans-serif;font-weight:500;font-size:11px">' + esc(o.mark) + '</span></button>').join('') + '</div>';
   if (v.isCorrect) h += '<div style="border-radius:14px;padding:12px 14px;background:#E1F5EE;border:1px solid #0F6E56;font-size:14px;line-height:1.45">' + esc(v.winLine) + ' ' + esc(v.fact) + '</div>';
   if (v.isWrong) h += '<div style="border-radius:14px;padding:12px 14px;background:#FCEBEB;border:1px solid #D14A3A;font-size:14px;line-height:1.45">Not this one. ' + esc(v.fact) + '</div>';
   const QN = question((comp.state || {}).qn || 0);
   if (v.answered) h += '<button class="cta" ' + on(v.nextQ) + '>Next question</button><button class="ghost" style="font-size:14px" ' + on(QN.dlink ? () => { wtab = 'dom'; DOM.stack = []; domPush(QN.dlink); } : v.openLink) + '>' + esc(QN.dlink ? QN.dlabel : v.linkLabel) + ' ›</button>';
-  h += '<div class="card"><div class="mut" style="font-size:12px;line-height:1.5">Questions come from the International and Domestic data. Each correct answer earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div><button class="btn" style="margin-top:10px" ' + on(() => comp.setState({ qn: 0, qpick: null, score: 0, qdone: 0, qstreak: 0 })) + '>Start over from question 1</button></div>';
+  h += '<div class="card"><div class="mut" style="font-size:12px;line-height:1.5">Questions come from the International and Domestic data. 10 points for each correct answer. Each correct answer also earns 1 pull, up to 5 a day. ' + esc(v.earnedLine) + '.</div><button class="btn" style="margin-top:10px" ' + on(() => comp.setState({ qn: 0, qpick: null, score: 0, qdone: 0, qstreak: 0 })) + '>Start over from question 1</button></div>';
   h += '</div>';
   return h;
 }
@@ -1106,7 +1157,6 @@ function domView(v) {
     if (DOM.q.trim().length >= 2) { const res = domSearch(h, DOM.q); return s + '<div class="col" style="gap:8px">' + (res.length ? res.join('') : '<div class="mut" style="font-size:13px">No match.</div>') + '</div></div>'; }
     { const pool = (h.legs || []).slice().sort((x, y) => y.n - x.n).slice(0, 250); if (pool.length) { const day = Math.floor(Date.now() / 864e5), g = pool[(day * 37 + (DOM.storyN || 0) * 101) % pool.length];
       s += '<div class="card" style="border-color:#0F6E56;display:flex;flex-direction:column;gap:10px"><div class="eye">' + (DOM.storyN ? 'ROUTE STORY' : 'ROUTE STORY OF THE DAY') + '</div><div class="grot" style="font-size:28px;letter-spacing:-.5px">' + esc(g.a + ' – ' + g.b) + '</div><div class="mut" style="font-size:13px">' + esc(dapt(g.a) + ' – ' + dapt(g.b)) + '. Who is on the plane, who fills it best, and where the money comes from.</div><div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><button class="cta" style="border-radius:12px" ' + on(goRoute(g.a, g.b)) + '>Read the story</button><button class="ghost" ' + on(() => { DOM.storyN = (DOM.storyN || 0) + 1; render(); }) + '>Another</button></div></div>'; } }
-    s += '<button class="row" style="border-color:#0F6E56" ' + on(() => { wtab = null; v.goFares(); }) + '><span style="flex:1"><span class="grot" style="display:block;font-size:17px">Did you get a good fare?</span><span class="mut" style="display:block;font-size:12px">Enter what you paid and see where it falls among real tickets</span></span><span style="color:#0F6E56">›</span></button>';
     s += dhead('RANKINGS');
     [['Markets', 'O&D: where a trip starts and where it ends', ['revHi', 'revLo', 'routes', 'fareHi', 'fareLo', 'fareMi', 'zeroHi']], ['Routes', 'Segment: the nonstop flights between two airports', ['rasmHi', 'rasmLo', 'localHi', 'connHi', 'lfHi', 'lfLo']], ['Airline on a route', 'One airline, one route', ['rasmC', 'rasmCLo', 'revC']], ['Airports', '', ['airports', 'aptRev', 'aptRasm', 'aptFare', 'aptLf']], ['Airlines', '', ['carriers', 'carRev', 'carFare', 'carZero', 'carLf']]].forEach((g) => {
       const open = DOM.grp === g[0];
