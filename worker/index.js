@@ -113,7 +113,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v17/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v18/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -144,6 +144,15 @@ async function domestic(url, env) {
     } catch (e) { out.legc = []; }
     out.hubs = [];
     for (const c of out.carriers.filter((x) => x.c !== '--' && x.c !== '99').slice(0, 10)) out.hubs.push({ c: c.c, list: await all('SELECT apt, sum(n) n, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 6', c.c, from) });
+    // Year over year for markets and airlines: the latest months that also have the same month a year earlier loaded (up to two)
+    try { const have = {}; months.forEach((m) => { have[m.ym] = 1; }); const py = (ym) => String(Number(ym.slice(0, 4)) - 1) + ym.slice(4);
+      const cur = months.map((m) => m.ym).filter((ym) => have[py(ym)]).slice(-2), prev = cur.map(py);
+      if (cur.length) { const inl = (a) => a.map((x) => "'" + x.replace(/[^0-9]/g, '') + "'").join(','), C = 'ym IN (' + inl(cur) + ')', Pv = 'ym IN (' + inl(prev) + ')';
+        const sel = 'sum(CASE WHEN ' + C + ' THEN n ELSE 0 END) n1, sum(CASE WHEN ' + C + ' THEN nf ELSE 0 END) f1, sum(CASE WHEN ' + C + ' THEN rev ELSE 0 END) r1, sum(CASE WHEN ' + Pv + ' THEN n ELSE 0 END) n0, sum(CASE WHEN ' + Pv + ' THEN nf ELSE 0 END) f0, sum(CASE WHEN ' + Pv + ' THEN rev ELSE 0 END) r0';
+        out.yo = { cur, prev,
+          routes: (await all('SELECT a, b, ' + sel + ' FROM route_month WHERE ym IN (' + inl(cur.concat(prev)) + ') GROUP BY a, b HAVING n1 >= 1500 AND n0 >= 1500')).map((r) => [r.a, r.b, r.n1, r.f1, Math.round(r.r1), r.n0, r.f0, Math.round(r.r0)]),
+          carriers: (await all('SELECT c, ' + sel + ' FROM carrier_month WHERE ym IN (' + inl(cur.concat(prev)) + ') GROUP BY c HAVING n1 >= 20000 AND n0 >= 20000')).map((r) => [r.c, r.n1, r.f1, Math.round(r.r1), r.n0, r.f0, Math.round(r.r0)]) }; }
+    } catch (e) { out.yo = null; }
     // Aircraft mix at each big airline's main airports, for quiz questions. Rows [airline, airport, aircraft type, seats]
     out.hubac = [];
     try { for (const hb of out.hubs.slice(0, 10)) { const apts = hb.list.slice(0, 5).map((x) => x.apt); if (apts.length < 2) continue;
