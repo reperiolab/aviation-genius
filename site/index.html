@@ -345,6 +345,7 @@ function lgLoad(force) { if (LG && !force) return; LG = LG || { loading: true };
 function lgPost() { const nick = PTS.nick(); if (!nick) return; fetch('/api/league', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: DEVICE, nick, points: PTS.get() }) }).then((r) => r.json()).then((j) => { if (j && j.ok) { LG = j; render(); } }).catch(() => {}); }
 function addPts(k) { store.set('ag_pts', String(PTS.get() + k)); lgPost(); }
 function lgShare() {
+  track('share', 'league');
   const code = store.get('ag_code') || (INV && INV.code) || '', link = location.origin + '/' + (code ? '?invite=' + encodeURIComponent(code) : ''), text = 'I have ' + fN(PTS.get()) + ' points on the Aviation Genius quiz' + (LG && LG.rank ? ', no. ' + LG.rank + ' in the league' : '') + '. Can you beat me?' + (code ? ' Invite code: ' + code : '');
   if (navigator.share) { navigator.share({ title: 'Aviation Genius quiz', text, url: link }).catch(() => {}); return; }
   const done = (m) => { lgMsg = m; render(); };
@@ -638,6 +639,16 @@ let admitted = !!store.get('ag_reg2');
 let INVITE = ''; try { INVITE = (new URLSearchParams(location.search).get('invite') || '').toUpperCase().slice(0, 24); } catch (e) {}
 let INV = null, invMsg = '';
 function invLoad() { if (INV) return; INV = { loading: true }; fetch('/api/invites?device=' + encodeURIComponent(DEVICE)).then((r) => r.ok ? r.json() : Promise.reject()).then((j) => { INV = j; if (j.code) store.set('ag_code', j.code); render(); }).catch(() => { INV = { fail: true }; render(); }); }
+function appShare() {
+  const go = () => { const code = (INV && INV.code) || store.get('ag_code') || '', link = location.origin + '/' + (code ? '?invite=' + encodeURIComponent(code) : ''), text = 'Hey, I’ve just discovered Aviation Genius, a fun app about airlines, routes and aircraft. ' + (code ? 'It’s invite only. Use my code ' + code + ' to get in.' : 'Have a look.');
+    track('share', 'app');
+    if (navigator.share) { navigator.share({ title: 'Aviation Genius', text, url: link }).catch(() => {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(() => { shareMsg = 'Copied. Paste it in a message.'; render(); }).catch(() => { shareMsg = link; render(); }); else { shareMsg = link; render(); } };
+  if ((INV && INV.code) || store.get('ag_code')) return go();
+  fetch('/api/invites?device=' + encodeURIComponent(DEVICE)).then((r) => r.ok ? r.json() : Promise.reject()).then((j) => { INV = j; if (j.code) store.set('ag_code', j.code); go(); }).catch(go);
+}
+let shareMsg = '';
+const shareBtn = () => '<button ' + on(appShare) + ' style="min-height:50px;border-radius:14px;border:1.5px solid #0F6E56;background:#FFFFFF;color:#0F6E56;font-size:15px;font-weight:600;width:100%">Share this app with a friend</button>' + (shareMsg ? '<div class="mut" style="font-size:13px;text-align:center">' + esc(shareMsg) + '</div>' : '');
 function invShare() {
   const link = location.origin + '/?invite=' + encodeURIComponent(INV.code), text = 'Join me on Aviation Genius, stats for airline geeks. Invite code: ' + INV.code;
   if (navigator.share) { navigator.share({ title: 'Aviation Genius invite', text, url: link }).catch(() => {}); return; }
@@ -852,7 +863,7 @@ function explore(v) {
     if (r.isMore) return '<button class="ghost" ' + on(r.go) + '>' + esc(r.title) + '</button>';
     return '<button class="row" ' + (r.fill != null ? 'style="background:linear-gradient(90deg,#0F6E562E ' + Math.round(100 * Math.min(1, r.fill)) + '%,#FFFFFF ' + Math.round(100 * Math.min(1, r.fill)) + '%)" ' : '') + on(r.go) + '><span class="mono mut" style="width:22px;font-size:13px">' + esc(r.rank) + '</span><span style="flex:1;min-width:0"><span class="grot" style="display:block;font-size:17px">' + esc(r.title) + '</span><span class="mut" style="display:block;font-size:12px">' + esc(r.sub) + '</span></span><span class="mono" style="text-align:right"><span style="display:block;font-size:15px;font-weight:600">' + esc(r.v1) + '</span><span style="display:block;font-size:12px;color:#0F6E56">' + esc(r.v2) + '</span></span></button>';
   }).join('') + '</div>';
-  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div><div class="mut" style="font-size:12px;text-align:center;line-height:1.5">For general knowledge. For professional analysis, visit <a href="https://reperio.travel" target="_blank" rel="noopener" style="color:#0F6E56">reperio.travel</a>.</div><button ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#0F6E56;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#6F6E69;font-size:12px">Privacy policy</button></div>';
+  h += '<button class="cta" ' + on(() => { track('surprise', ''); v.surprise(); }) + '>Surprise me</button><div class="mut" style="font-size:12px;text-align:center">' + esc(v.viewLine) + '</div>' + shareBtn() + '<button ' + on(() => { fbKind = 'feedback'; fbOpen = true; fbSent = false; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#0F6E56;font-size:13px">Send feedback</button><button ' + on(() => { ppOpen = true; render(); }) + ' style="min-height:44px;border:0;background:transparent;color:#6F6E69;font-size:12px">Privacy policy</button></div>';
   return h;
 }
 function faresView(v) {
@@ -885,6 +896,7 @@ const D5 = { day() { const d = new Date(); return Math.floor(Date.UTC(d.getFullY
   q(i) { return question(200000 + D5.day() * 5 + i); } };
 function d5Share(x) {
   const got = x.a.filter(Boolean).length, sq = x.a.map((v) => v ? '🟩' : '⬜').join(''), st = D5.streak(), code = store.get('ag_code') || (INV && INV.code) || '', link = location.origin + '/' + (code ? '?invite=' + encodeURIComponent(code) : '');
+  track('share', 'daily');
   const text = 'Aviation Genius daily five: ' + got + '/5 ' + sq + (st.n > 1 ? ' · ' + st.n + '-day streak' : '') + '. Can you beat me?' + (code ? ' Invite code: ' + code : '');
   if (navigator.share) { navigator.share({ title: 'Aviation Genius daily five', text, url: link }).catch(() => {}); return; }
   if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + link).then(() => { lgMsg = 'Copied. Paste it in a message.'; render(); }).catch(() => {});
@@ -1259,7 +1271,7 @@ function domView(v) {
   const rank = (arr, test) => { const i = arr.findIndex(test); return i < 0 ? 0 : i + 1; };
   const chip = (label, go) => '<button ' + on(go) + ' style="min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #0F6E56;background:transparent;color:#0F6E56;font-size:12px">' + esc(label) + ' ›</button>';
   const lfLast = (h.lf || []).length ? h.lf[h.lf.length - 1].ym : null;
-  const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes. ' + esc(ymL(h.last)) + ' is the latest month of tickets the DOT has published' + (lfLast ? '; load factors run to ' + esc(ymL(lfLast)) : '') + '. New months arrive about three months after travel. Market rankings cover every O&amp;D with at least 2,500 passengers a year. Smaller markets open from search.<br><br>For general knowledge. For professional analysis, visit <a href="https://reperio.travel" target="_blank" rel="noopener" style="color:#0F6E56">reperio.travel</a>.</div>';
+  const foot = '<div class="mut" style="font-size:12px;line-height:1.5">Passengers are estimated from the DOT’s 40% sample of domestic tickets (DB1C), ' + esc(period) + '. Fares are one way, before taxes. ' + esc(ymL(h.last)) + ' is the latest month of tickets the DOT has published' + (lfLast ? '; load factors run to ' + esc(ymL(lfLast)) : '') + '. New months arrive about three months after travel. Market rankings cover every O&amp;D with at least 2,500 passengers a year. Smaller markets open from search.</div>' + shareBtn();
   if (!top) {
     s += '<div><div class="eye">US DOMESTIC · ' + esc(period.toUpperCase()) + '</div><h1>Domestic</h1><div class="mut" style="margin-top:6px;font-size:13px">How US routes fill their planes and make their money.</div></div>';
     if (!store.get('ag_dom_intro') && !covOpen) { covOpen = true; }

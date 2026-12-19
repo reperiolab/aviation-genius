@@ -4,7 +4,7 @@
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
-const TYPES = ['access', 'profile', 'ranking', 'search_nomatch', 'quiz', 'sheet', 'buy', 'surprise', 'tab', 'fare', 'time'];
+const TYPES = ['access', 'profile', 'ranking', 'search_nomatch', 'quiz', 'sheet', 'buy', 'surprise', 'tab', 'fare', 'time', 'share', 'daily'];
 
 export default {
   async fetch(request, env) {
@@ -233,6 +233,9 @@ async function report(url, env) {
   const all = async (sql, ...p) => (await env.DB.prepare(sql).bind(...p).all()).results;
   const out = { ok: true, hours, since, now: new Date().toISOString() };
   out.totals = (await all("SELECT (SELECT count(*) FROM users) users, (SELECT count(*) FROM users WHERE contact = 1) agreed_to_news, (SELECT count(*) FROM events) events, (SELECT count(*) FROM feedback) feedback"))[0];
+  out.invite_codes = await all("SELECT u.code, u.email owner, (SELECT count(*) FROM users x WHERE x.invited_by = u.code) joined FROM users u WHERE u.code IS NOT NULL ORDER BY joined DESC, u.created_at LIMIT 200");
+  out.founder_code_joined = (await all("SELECT count(*) n FROM users WHERE invited_by = (SELECT v FROM settings WHERE k = 'founder_code')"))[0].n;
+  out.shares = await all("SELECT coalesce(d.email, e.device) who, e.key what, count(*) n FROM events e LEFT JOIN devices d ON d.device = e.device WHERE e.created_at >= ? AND e.type = 'share' GROUP BY who, what ORDER BY n DESC LIMIT 50", since);
   out.new_users = await all('SELECT email, referrer, contact, created_at FROM users WHERE created_at >= ? ORDER BY created_at', since);
   out.active_users = await all(`SELECT coalesce(d.email, 'not signed in: ' || e.device) who, count(*) actions,
       round(sum(CASE WHEN e.type = 'time' THEN CAST(e.key AS REAL) ELSE 0 END) / 60.0, 1) minutes,
@@ -253,14 +256,19 @@ async function report(url, env) {
 
 // ---- invites ----
 const INVITES = 5;
-async function giveCode(env, email) {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  for (let t = 0; t < 5; t++) {
-    const b = crypto.getRandomValues(new Uint8Array(8));
-    const code = Array.from(b, (x, i) => (i === 4 ? '-' : '') + abc[x % abc.length]).join('');
-    try { await env.DB.prepare('UPDATE users SET code = ? WHERE email = ? AND code IS NULL').bind(code, email).run(); } catch (e) { continue; }
+// Each person's invite code is an aircraft code, so it is short and easy to say. The first people in get one each from this list; after that, a list code with a digit added.
+const PLANE_CODES = ['737', '738', '739', '321', '320', '319', '318', '787', '788', '789', '777', '772', '773', '77W', '757', '752', '753', '767', '763', '764', '350', '359', '351', '330', '332', '333', '339', '380', '388', '220', '221', '223', '717', '175', '190', '195', '170', '145', 'CR9', 'CR7', 'CRJ', 'E75', 'E90', '32N', '32Q', '7M8', '7M9', '744', '748', '74H', '727', '707', 'DC9', 'DC3', 'M80', 'M90', 'L10', '340', '343', '346', 'ATR', 'AT7', 'DH4', 'Q40', 'SF3', '146', 'F10', 'F70', 'E95', '290', '295', '32X'];
+async function giveCode(env, email, replace) {
+  const founder = await env.DB.prepare("SELECT v FROM settings WHERE k = 'founder_code'").first();
+  for (let t = 0; t < 6; t++) {
+    const used = {}; (await env.DB.prepare('SELECT code FROM users WHERE code IS NOT NULL').all()).results.forEach((r) => { used[r.code] = 1; }); if (founder) used[founder.v] = 1;
+    let code = PLANE_CODES.filter((c) => !used[c])[0];
+    if (!code) { for (let n = 2; n < 60 && !code; n++) code = PLANE_CODES.map((c) => c + n).filter((c) => !used[c])[0]; }
+    if (!code) return null;
+    try { await env.DB.prepare('UPDATE users SET code = ?1 WHERE email = ?2 AND (code IS NULL' + (replace ? ' OR code = ?3' : ' AND ?3 IS NULL') + ')').bind(code, email, replace || null).run(); } catch (e) { continue; }
     const row = await env.DB.prepare('SELECT code FROM users WHERE email = ?').bind(email).first();
-    if (row && row.code) return row.code;
+    if (row && row.code === code) return code;
+    if (row && row.code && !replace) return row.code;
   }
   return null;
 }
@@ -277,7 +285,8 @@ async function invites(url, env) {
     const used = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(f ? f.v : '').first();
     return new Response(JSON.stringify({ ok: true, code: f ? f.v : null, unlimited: true, used: used.n }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   }
-  const code = u.code || await giveCode(env, u.email);
+  let code = u.code || await giveCode(env, u.email);
+  if (code && code.indexOf('-') >= 0) { const was = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(code).first(); if (!was.n) code = (await giveCode(env, u.email, code)) || code; }
   const used = await env.DB.prepare('SELECT count(*) n FROM users WHERE invited_by = ?').bind(code).first();
   return new Response(JSON.stringify({ ok: true, code, used: used.n, left: Math.max(0, INVITES - used.n) }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
