@@ -3,8 +3,8 @@
  "short_name": "Aviation Genius",
  "start_url": "/",
  "display": "standalone",
- "background_color": "#121417",
- "theme_color": "#121417",
+ "background_color": "#FAF9F5",
+ "theme_color": "#FAF9F5",
  "icons": [
   {
    "src": "/icon-192.png",
