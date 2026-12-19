@@ -4,6 +4,7 @@
 import sys, os, csv, io, zipfile, subprocess, collections, datetime
 out = sys.argv[1]; years = sys.argv[2:]; os.makedirs(out, exist_ok=True)
 agg = collections.defaultdict(lambda: [0, 0, 0])
+planes = collections.defaultdict(lambda: [0, 0])  # (route, airline, aircraft type, month) -> seats, departures
 here = os.path.dirname(os.path.abspath(__file__))
 for y in years:
     z = os.path.join(out, "t100d_%s.zip" % y)
@@ -19,6 +20,8 @@ for y in years:
         a, b = (o, de) if o < de else (de, o)
         for k in ("r:%s:%s" % (a, b), "x:%s:%s:%s" % (a, b, c), "a:" + o, "a:" + de, "c:" + c, "all"):  # x = route by operating airline
             v = agg[(k, ym)]; v[0] += s; v[1] += p; v[2] += d
+        t = (r.get("AIRCRAFT_TYPE") or "").strip()
+        if t: v = planes[(a, b, c, t, ym)]; v[0] += s; v[1] += d
         rows += 1
     print(y, rows, "rows kept", flush=True); os.remove(z)
 months = sorted({ym for _, ym in agg})
@@ -36,4 +39,15 @@ for i in range(0, len(items), 200):
     if n >= 60000 * (part + 1) and i + 200 < len(items): f.close(); part += 1; f = start(part)
 f.write("INSERT INTO settings (k, v) VALUES ('lf_loaded', %s) ON CONFLICT(k) DO UPDATE SET v = excluded.v;\n" % q(datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ") + "/" + months[-1]))
 f.close()
+# Aircraft types by route and operating airline over the latest 12 months of flights
+last12 = set(months[-12:]); ac = collections.defaultdict(lambda: [0, 0])
+for (a, b, c, t, ym), v in planes.items():
+    if ym in last12: w = ac[(a, b, c, t)]; w[0] += v[0]; w[1] += v[1]
+acs = sorted((k, v) for k, v in ac.items() if v[0] >= 500)
+with open(os.path.join(out, "lf_zz_aircraft.sql"), "w") as g:
+    g.write("DELETE FROM route_aircraft;\n")
+    for i in range(0, len(acs), 200):
+        g.write("INSERT INTO route_aircraft (a, b, c, t, s, d) VALUES " + ",".join("(%s,%s,%s,%s,%d,%d)" % (q(a), q(b), q(c), q(t), v[0], v[1]) for (a, b, c, t), v in acs[i:i + 200]) + ";\n")
+    g.write("INSERT INTO settings (k, v) VALUES ('aircraft_period', %s) ON CONFLICT(k) DO UPDATE SET v = excluded.v;\n" % q(sorted(last12)[0] + "-" + sorted(last12)[-1]))
+print(len(acs), "aircraft rows")
 print(len(items), "rows", months[0], "to", months[-1], part + 1, "files")

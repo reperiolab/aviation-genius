@@ -43,3 +43,5 @@ CREATE TABLE IF NOT EXISTS leg_months (ym TEXT PRIMARY KEY, release TEXT, legs I
 CREATE TABLE IF NOT EXISTS leg_carrier_od_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, o TEXT NOT NULL, d TEXT NOT NULL, ym TEXT NOT NULL, n INTEGER, nf INTEGER, fare REAL, rev REAL, PRIMARY KEY (a, b, c, o, d, ym)) WITHOUT ROWID;
 -- When each airline's tickets in a market were bought.
 CREATE TABLE IF NOT EXISTS route_carrier_win_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, ym TEXT NOT NULL, w1 INTEGER, w1_med REAL, w2 INTEGER, w2_med REAL, w3 INTEGER, w3_med REAL, PRIMARY KEY (a, b, c, ym)) WITHOUT ROWID;
+-- Aircraft types by route and operating airline, latest 12 months of T-100 flights.
+CREATE TABLE IF NOT EXISTS route_aircraft (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, t TEXT NOT NULL, s INTEGER, d INTEGER, PRIMARY KEY (a, b, c, t)) WITHOUT ROWID;
