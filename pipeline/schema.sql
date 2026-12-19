@@ -45,3 +45,5 @@ CREATE TABLE IF NOT EXISTS leg_carrier_od_month (a TEXT NOT NULL, b TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS route_carrier_win_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, ym TEXT NOT NULL, w1 INTEGER, w1_med REAL, w2 INTEGER, w2_med REAL, w3 INTEGER, w3_med REAL, PRIMARY KEY (a, b, c, ym)) WITHOUT ROWID;
 -- Aircraft types by route and operating airline, latest 12 months of T-100 flights.
 CREATE TABLE IF NOT EXISTS route_aircraft (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, t TEXT NOT NULL, s INTEGER, d INTEGER, PRIMARY KEY (a, b, c, t)) WITHOUT ROWID;
+-- International seats and passengers by route, operating airline and month (T-100 International Segment).
+CREATE TABLE IF NOT EXISTS intl_seat_month (a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, ym TEXT NOT NULL, s INTEGER, p INTEGER, PRIMARY KEY (a, b, c, ym)) WITHOUT ROWID;

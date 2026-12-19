@@ -685,7 +685,8 @@ function lineSvg(bars, step) {
   return '<svg viewBox="0 0 300 84" width="100%" height="84" preserveAspectRatio="none" style="display:block">' + (pv.length > 1 ? '<polyline points="' + pv.join(' ') + '" fill="none" stroke="#1F1E1D" stroke-width="1.2" stroke-dasharray="3 3" opacity=".55"></polyline>' : '') + path + bars.map((b, i) => b.t ? '<circle cx="' + X(i) + '" cy="' + Y(b) + '" r="' + (b.c === '#378ADD' ? 3 : 4.5) + '" fill="' + b.c + '"></circle><text x="' + X(i) + '" y="' + (Y(b) - 8) + '" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#3D3D3A">' + b.t + '</text>' : '').join('') + '</svg>';
 }
 // International story: the same plain-language cards as Domestic, from T-100 International (no fares in this data)
-const ISC = { key: '', c: null };
+const ISC = { key: '', c: null }, IXM = {};
+function intlSeats(a, b) { const k = a < b ? a + '|' + b : b + '|' + a; if (IXM[k] === undefined) { IXM[k] = null; fetch('/api/intl/route?a=' + a + '&b=' + b).then((r) => r.json()).then((j) => { IXM[k] = (j && j.xm) || []; render(); }).catch(() => { IXM[k] = []; }); } return IXM[k]; }
 function intlStory(t, id, v) {
   if (t !== 'rt' && t !== 'al') return '';
   const tot = total(t, id), p0 = (x) => Math.round(100 * x) + '%'; if (!tot.s) return '';
@@ -709,6 +710,7 @@ function intlStory(t, id, v) {
     if (al.length) { const big = al.filter((x) => x.x.s >= 20000), full = (big.length ? big : al).slice().sort((x, y) => y.x.p / y.x.s - x.x.p / x.x.s)[0];
       s += card('How the airlines compare on this route', al.length === 1 ? ename('al', al[0].id) + ' is the only airline here' : ename('al', full.id) + ' fills the most seats',
         al.slice(0, 8).map((x) => line(ename('al', x.id), p0(x.x.s / tot.s) + ' of seats · ' + Math.round(x.x.s / x.x.d) + ' seats a flight · ' + fpd(x.x.d) + ' flights a day each way', x.x.p / x.x.s, p0(x.x.p / x.x.s) + ' full', '#378ADD', v.entGo('al', x.id), x.id === sel)).join(''), 'Bars show load factor, the share of seats filled. Tap an airline for its profile.'); }
+    { const xm = intlSeats(D.apt[r[0]][0], D.apt[r[1]][0]); if (xm && xm.length) s += seatCard(xm, sel == null ? '' : D.car[sel][0], (c) => cname(c), card); }
     const byT = {}; F.forEach((f) => { if (f.r === id && (sel == null || f.c === sel)) { const o = byT[f.t] || (byT[f.t] = { t: f.t, s: 0, d: 0 }); o.s += f.s; o.d += f.d; } });
     const types = Object.keys(byT).map((x) => byT[x]).sort((x, y) => y.s - x.s), ts = types.reduce((a, x) => a + x.s, 0);
     if (types.length && ts) s += card('What flies here', (types[0].s / ts >= 0.5 ? 'Mostly the ' : 'Most often the ') + ename('ac', types[0].t), types.filter((x) => x.s / ts >= 0.01).slice(0, 5).map((x) => line(ename('ac', x.t), Math.round(x.s / x.d) + ' seats a flight · ' + fpd(x.d) + ' flights a day each way', x.s / ts, p0(x.s / ts), '#534AB7', v.entGo('ac', x.t))).join(''), 'Share of seats flown.');
@@ -981,6 +983,24 @@ function covSheet() {
     P('The latest month is ' + esc(ymL(h.last)) + '. The DOT publishes about three months after travel.') +
     '<button class="cta" style="border-radius:12px" ' + on(() => { covOpen = false; store.set('ag_dom_intro', '1'); render(); }) + '>Got it</button></div></div>';
 }
+// Seats by airline, month by month, with the change on a year earlier. Shared by the Domestic and International stories.
+function seatCard(xm, sc, nm, card) {
+  const p0 = (x) => Math.round(100 * x) + '%'; let out = '';
+  const yms = Array.from(new Set(xm.map((r) => r.ym))).sort();
+  if (yms.length >= 6) {
+    const tot = {}; xm.forEach((r) => { tot[r.c] = (tot[r.c] || 0) + r.s; }); const cs2 = Object.keys(tot).sort((x, y) => tot[y] - tot[x]), all = dsum(xm, 's'), keep = cs2.filter((c) => tot[c] >= 0.02 * all).slice(0, 5), col = (c) => keep.indexOf(c) < 0 ? SCOL[5] : SCOL[keep.indexOf(c)];
+    const M = yms.map((ym) => { const o = { ym, t: 0, by: {} }; xm.forEach((r) => { if (r.ym === ym) { const c = keep.indexOf(r.c) < 0 ? '~' : r.c; o.by[c] = (o.by[c] || 0) + r.s; o.t += r.s; } }); return o; }), mx = Math.max.apply(null, M.map((m) => m.t)) || 1, W = 320, H = 120, bw = W / M.length;
+    const svgc = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Seats by airline by month">' + M.map((m, i) => { let y = H, o = ''; keep.concat(['~']).forEach((c) => { const v = m.by[c] || 0; if (!v) return; const hh = v / mx * (H - 4); y -= hh; o += '<rect x="' + (i * bw + 1).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw - 2).toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="' + col(c) + '"' + (sc && c !== sc ? ' opacity=".25"' : '') + '></rect>'; }); return o; }).join('') + '</svg>';
+    // change: latest three months against the same three months a year earlier
+    const last3 = yms.slice(-3), prev3 = last3.map((ym) => String(Number(ym.slice(0, 4)) - 1) + ym.slice(4)), have = prev3.every((ym) => yms.indexOf(ym) >= 0), sum3 = (c, ms) => xm.filter((r) => (c == null || r.c === c) && ms.indexOf(r.ym) >= 0).reduce((t, r) => t + r.s, 0);
+    const ch = have ? keep.map((c) => ({ c, a: sum3(c, last3), b: sum3(c, prev3) })).filter((x) => x.b > 3000 || x.a > 3000) : [], pc = (x) => x.b ? (x.a / x.b - 1) : null, tc = have ? { a: sum3(null, last3), b: sum3(null, prev3) } : null;
+    const fmt = (x) => { const v = pc(x); return v == null ? 'new' : !x.a ? 'gone' : (v >= 0 ? '+' : '') + Math.round(100 * v) + '%'; }, mover = (sc ? ch.filter((x) => x.c === sc) : ch.slice().sort((x, y) => Math.abs((pc(y) == null ? 1 : pc(y))) * (y.a + y.b) - Math.abs((pc(x) == null ? 1 : pc(x))) * (x.a + x.b)))[0];
+    const head = !mover ? 'Seats on this route, month by month' : pc(mover) == null ? nm(mover.c) + ' is new on this route' : !mover.a ? nm(mover.c) + ' has left this route' : Math.abs(pc(mover)) < 0.03 ? nm(mover.c) + ' has kept its seats flat on a year ago' : nm(mover.c) + ' has ' + (pc(mover) > 0 ? 'added ' : 'cut ') + Math.abs(Math.round(100 * pc(mover))) + '% of its seats in a year';
+    out = card('Who is adding and cutting seats', head, svgc + '<div class="mut mono" style="display:flex;justify-content:space-between;font-size:11px"><span>' + esc(ymL(yms[0])) + '</span><span>' + esc(ymL(yms[yms.length - 1])) + '</span></div><div style="display:flex;flex-direction:column;gap:6px">' + keep.map((c) => { const x = ch.filter((y) => y.c === c)[0]; return '<div style="display:flex;justify-content:space-between;font-size:14px' + (c === sc ? ';font-weight:700' : '') + '"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + col(c) + ';margin-right:8px"></span>' + esc(nm(c)) + '</span><span class="mono">' + (x ? fmt(x) + ' · ' + p0(x.a / (tc.a || 1)) + ' of seats' : '') + '</span></div>'; }).join('') + '</div>',
+      have ? 'Seats flown each month by the airline operating the flight. Changes compare ' + esc(ymL(last3[0])) + ' to ' + esc(ymL(last3[2])) + ' with the same months a year earlier. All airlines together: ' + fmt(tc) + '.' : 'Seats flown each month by the airline operating the flight.', true);
+  }
+  return out;
+}
 // Route story: a plain-language profile of one route (segment), built from the same data as the stats below it
 const MINMI = 150;
 // Where one route sits among the same airline's own routes on distance-adjusted revenue per seat mile. Routes under 150 miles are left out.
@@ -1025,19 +1045,7 @@ function routeStory(d, h, top, mi, m12, T) {
       'Bars show load factor, the share of seats filled. Revenue per seat mile is fare revenue on board divided by seats times distance. Each airline is ranked against its own routes, not the industry, because airlines report fares differently and comparing two routes of one airline is more reliable than comparing two airlines. Airlines whose flights here are operated by a regional partner are not shown. Tap an airline for more.');
   }
   // 3. seats by airline, month by month
-  const xm = (d.xm || []), yms = Array.from(new Set(xm.map((r) => r.ym))).sort();
-  if (yms.length >= 6) {
-    const tot = {}; xm.forEach((r) => { tot[r.c] = (tot[r.c] || 0) + r.s; }); const cs2 = Object.keys(tot).sort((x, y) => tot[y] - tot[x]), all = dsum(xm, 's'), keep = cs2.filter((c) => tot[c] >= 0.02 * all).slice(0, 5), col = (c) => keep.indexOf(c) < 0 ? SCOL[5] : SCOL[keep.indexOf(c)];
-    const M = yms.map((ym) => { const o = { ym, t: 0, by: {} }; xm.forEach((r) => { if (r.ym === ym) { const c = keep.indexOf(r.c) < 0 ? '~' : r.c; o.by[c] = (o.by[c] || 0) + r.s; o.t += r.s; } }); return o; }), mx = Math.max.apply(null, M.map((m) => m.t)) || 1, W = 320, H = 120, bw = W / M.length;
-    const svgc = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Seats by airline by month">' + M.map((m, i) => { let y = H, o = ''; keep.concat(['~']).forEach((c) => { const v = m.by[c] || 0; if (!v) return; const hh = v / mx * (H - 4); y -= hh; o += '<rect x="' + (i * bw + 1).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw - 2).toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="' + col(c) + '"' + (sc && c !== sc ? ' opacity=".25"' : '') + '></rect>'; }); return o; }).join('') + '</svg>';
-    // change: latest three months against the same three months a year earlier
-    const last3 = yms.slice(-3), prev3 = last3.map((ym) => String(Number(ym.slice(0, 4)) - 1) + ym.slice(4)), have = prev3.every((ym) => yms.indexOf(ym) >= 0), sum3 = (c, ms) => xm.filter((r) => (c == null || r.c === c) && ms.indexOf(r.ym) >= 0).reduce((t, r) => t + r.s, 0);
-    const ch = have ? keep.map((c) => ({ c, a: sum3(c, last3), b: sum3(c, prev3) })).filter((x) => x.b > 3000 || x.a > 3000) : [], pc = (x) => x.b ? (x.a / x.b - 1) : null, tc = have ? { a: sum3(null, last3), b: sum3(null, prev3) } : null;
-    const fmt = (x) => { const v = pc(x); return v == null ? 'new' : !x.a ? 'gone' : (v >= 0 ? '+' : '') + Math.round(100 * v) + '%'; }, mover = (sc ? ch.filter((x) => x.c === sc) : ch.slice().sort((x, y) => Math.abs((pc(y) == null ? 1 : pc(y))) * (y.a + y.b) - Math.abs((pc(x) == null ? 1 : pc(x))) * (x.a + x.b)))[0];
-    const head = !mover ? 'Seats on this route, month by month' : pc(mover) == null ? dcar(mover.c) + ' is new on this route' : !mover.a ? dcar(mover.c) + ' has left this route' : Math.abs(pc(mover)) < 0.03 ? dcar(mover.c) + ' has kept its seats flat on a year ago' : dcar(mover.c) + ' has ' + (pc(mover) > 0 ? 'added ' : 'cut ') + Math.abs(Math.round(100 * pc(mover))) + '% of its seats in a year';
-    s += card('Who is adding and cutting seats', head, svgc + '<div class="mut mono" style="display:flex;justify-content:space-between;font-size:11px"><span>' + esc(ymL(yms[0])) + '</span><span>' + esc(ymL(yms[yms.length - 1])) + '</span></div><div style="display:flex;flex-direction:column;gap:6px">' + keep.map((c) => { const x = ch.filter((y) => y.c === c)[0]; return '<div style="display:flex;justify-content:space-between;font-size:14px' + (c === sc ? ';font-weight:700' : '') + '"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + col(c) + ';margin-right:8px"></span>' + esc(dcar(c)) + '</span><span class="mono">' + (x ? fmt(x) + ' · ' + p0(x.a / (tc.a || 1)) + ' of seats' : '') + '</span></div>'; }).join('') + '</div>',
-      have ? 'Seats flown each month by the airline operating the flight. Changes compare ' + esc(ymL(last3[0])) + ' to ' + esc(ymL(last3[2])) + ' with the same months a year earlier. All airlines together: ' + fmt(tc) + '.' : 'Seats flown each month by the airline operating the flight.', true);
-  }
+  s += seatCard(d.xm || [], sc, dcar, card);
   // 4. the local market
   const cs = (d.carriers || []).filter((r) => REALCAR(r.c) && r.n >= 0.02 * T.n && r.nf);
   if (cs.length) {

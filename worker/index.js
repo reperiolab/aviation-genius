@@ -11,6 +11,14 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'GET' && url.pathname.startsWith('/api/dom/')) { try { return await domestic(url, env); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 300) }, 500); } }
+    // International seats and passengers by airline and month for one route (T-100 International Segment)
+    if (request.method === 'GET' && url.pathname === '/api/intl/route') {
+      const a = (url.searchParams.get('a') || '').toUpperCase(), b = (url.searchParams.get('b') || '').toUpperCase();
+      if (!/^[A-Z0-9]{3}$/.test(a) || !/^[A-Z0-9]{3}$/.test(b)) return json({ ok: false }, 400);
+      try { const x = a < b ? [a, b] : [b, a], r = await env.DB.prepare('SELECT c, ym, s, p FROM intl_seat_month WHERE a = ? AND b = ? ORDER BY ym').bind(x[0], x[1]).all();
+        return new Response(JSON.stringify({ ok: true, xm: r.results }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
+      } catch (e) { return json({ ok: false, xm: [] }, 200); }
+    }
     if (request.method === 'GET' && url.pathname.startsWith('/api/voice/')) return voice(url, env);
     if (request.method === 'GET' && url.pathname === '/api/report') return report(url, env);
     if (request.method === 'GET' && url.pathname === '/api/invites') return invites(url, env);
