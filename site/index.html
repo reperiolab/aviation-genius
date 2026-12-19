@@ -955,10 +955,10 @@ function routeStory(d, h, top, mi, m12, T) {
   const XS = {}; (d.xs || []).forEach((x) => { XS[x.c] = x; });
   const al = (d.legc || []).filter((r) => REALCAR(r.c)).map((r) => { const x = XS[r.c]; if (!x || !x.p || x.s < 20000) return null; const q = r.n * SCALE / x.p; if (q < 0.5 || q > 1.2) return null; const g = { c: r.c, rev: r.rev, s: x.s, p: x.p, mi, n: r.n, nf: r.nf, nl: r.nl }; g.lf = x.p / x.s; g.r = rasm(g); g.fare = r.nf ? r.rev / r.nf : null; return g; }).filter(Boolean).sort((x, y) => y.s - x.s);
   if (al.length) {
-    const st = dsum(al, 's'), full = al.slice().sort((x, y) => y.lf - x.lf)[0], rich = al.slice().sort((x, y) => y.r - x.r)[0];
+    const st = Math.max(seat.s, dsum(al, 's')), full = al.slice().sort((x, y) => y.lf - x.lf)[0], rich = al.slice().sort((x, y) => y.r - x.r)[0];
     s += card('How the airlines compare on this route', al.length === 1 ? dcar(al[0].c) + ' fills ' + p0(al[0].lf) + ' of its seats' : full.c === rich.c ? dcar(full.c) + ' fills the most seats and earns the most per seat mile' : dcar(full.c) + ' fills the most seats, ' + dcar(rich.c) + ' earns the most per seat mile',
       al.map((g) => line(dcar(g.c), (g.fare ? $(g.fare) + ' a passenger · ' : '') + g.r.toFixed(1) + '¢ a seat mile · ' + p0(g.s / st) + ' of seats', g.lf, p0(g.lf) + ' full', B, () => { store.set('ag_view', 'route'); domPush({ k: 'rc', a: top.a, b: top.b, c: g.c }); })).join(''),
-      'Bars show load factor, the share of seats filled. Revenue per seat mile is fare revenue on board divided by seats times distance. Tap an airline for more.');
+      'Bars show load factor, the share of seats filled. Revenue per seat mile is fare revenue on board divided by seats times distance. Airlines whose flights here are operated by a regional partner are not shown. Tap an airline for more.');
   }
   // 3. the local market
   const cs = (d.carriers || []).filter((r) => REALCAR(r.c) && r.n >= 0.02 * T.n && r.nf);
