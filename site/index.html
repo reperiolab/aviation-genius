@@ -1053,8 +1053,9 @@ function domView(v) {
   if (top.k === 'route') {
     const mi = d.months[0].mi, nsn = dsum(m12, 'nsn'), w = [dsum(m12, 'w1'), dsum(m12, 'w2'), dsum(m12, 'w3')], wt = w[0] + w[1] + w[2];
     const rk = rank(h.routes, (r) => r.a === top.a && r.b === top.b), ci = FD.routes.findIndex((r) => (r.a === top.a && r.b === top.b) || (r.a === top.b && r.b === top.a));
-    s += '<div><div class="eye">' + (store.get('ag_view') === 'route' ? 'ROUTE' : 'MARKET') + ' · ' + esc(period.toUpperCase()) + '</div><h1 style="font-size:40px;letter-spacing:-1px">' + esc(top.a + ' – ' + top.b) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(dapt(top.a) + ' – ' + dapt(top.b) + ' · ' + fN(mi) + ' miles nonstop') + '</div></div>';
-    const story = routeStory(d, h, top, mi, m12, T); if (story) s += story + dhead('STATS FOR NERDS');
+    const story = routeStory(d, h, top, mi, m12, T);
+    s += '<div><div class="eye">' + (story ? 'ROUTE STORY' : store.get('ag_view') === 'route' ? 'ROUTE' : 'MARKET') + ' · ' + esc(period.toUpperCase()) + '</div><h1 style="font-size:40px;letter-spacing:-1px">' + esc(top.a + ' – ' + top.b) + '</h1><div class="mut" style="margin-top:6px;font-size:13px">' + esc(dapt(top.a) + ' – ' + dapt(top.b) + ' · ' + fN(mi) + ' miles nonstop') + '</div></div>';
+    if (story) s += story + dhead('STATS FOR NERDS');
     const VS = viewSwitch(); s += VS.html;
     if (VS.seg) {
       const L12 = (d.leg || []).filter((m) => m.ym >= d.from), LG = { n: dsum(L12, 'n'), nl: dsum(L12, 'nl'), nf: dsum(L12, 'nf'), rev: dsum(L12, 'rev'), nfl: dsum(L12, 'nfl'), revl: dsum(L12, 'revl') }, seat = lfSum(d.lf, d.from, h.last);
