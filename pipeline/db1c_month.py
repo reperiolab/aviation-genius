@@ -56,6 +56,14 @@ def main(ym, release, out):
         ["a","b","c","ym","n","nf","rev","nsn","q"], q(f"""
         select a,b,c,'{ym}',count(*),count(*) filter (where ok),sum(fare) filter (where ok),count(*) filter (where ns=1),
           quantile_cont(amt,[0.1,0.25,0.5,0.75,0.9]) filter (where ok) from m group by a,b,c having count(*)>={MIN_TICKETS}"""), ym)
+    # When each airline's tickets in a market were bought (purchase window), with the typical fare in each window
+    n["route_carrier_win_month"] = write_sql(f"{out}/{ym}_2b_route_carrier_win.sql", "route_carrier_win_month",
+        ["a","b","c","ym","w1","w1_med","w2","w2_med","w3","w3_med"], q(f"""
+        select a,b,c,'{ym}',
+          count(*) filter (where pw='21AP'), median(amt) filter (where ok and pw='21AP'),
+          count(*) filter (where pw='2290'), median(amt) filter (where ok and pw='2290'),
+          count(*) filter (where pw='91UP'), median(amt) filter (where ok and pw='91UP')
+        from m group by a,b,c having count(*)>={MIN_TICKETS}"""), ym)
     n["airport_month"] = write_sql(f"{out}/{ym}_3_airport.sql", "airport_month", ["apt","ym","n","nf","rev","mi","dests"], q(f"""
         select apt,'{ym}',count(*),count(*) filter (where ok),sum(fare) filter (where ok),sum(mi),count(distinct other)
         from (select o apt, d other, ok, fare, mi from m union all select d, o, ok, fare, mi from m) group by apt"""), ym)
