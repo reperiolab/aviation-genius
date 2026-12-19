@@ -113,7 +113,7 @@ async function domestic(url, env) {
   if (!months.length) return json({ ok: false, empty: true }, 404);
   let lfv = null; try { lfv = await env.DB.prepare("SELECT v FROM settings WHERE k = 'lf_loaded'").first(); } catch (e) {}
   let legv = null; try { legv = await env.DB.prepare('SELECT max(loaded_at) v, count(*) n FROM leg_months').first(); } catch (e) {}
-  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v14/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
+  const ver = months.map((m) => m.loaded_at).sort().pop() + '/' + months.length + '/v15/' + (lfv ? lfv.v : 'nolf') + '/' + (legv ? legv.v + ':' + legv.n : 'noleg');
   const hit = await env.DB.prepare('SELECT body FROM api_cache WHERE k = ? AND ver = ?').bind(key, ver).first();
   const send = (body) => new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (hit) return send(hit.body);
@@ -193,6 +193,8 @@ async function domestic(url, env) {
     out.months = await all('SELECT ym, n, nf, rev, mi, nsn, routes FROM carrier_month WHERE c = ? ORDER BY ym', id);
     if (!out.months.length) return json({ ok: false }, 404);
     out.routes = await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev FROM route_carrier_month WHERE c = ? AND ym >= ? GROUP BY a, b ORDER BY n DESC LIMIT 15', id, from);
+    // markets where the airline earns the most fare revenue
+    out.money = await all('SELECT a, b, sum(n) n, sum(nf) nf, sum(rev) rev FROM route_carrier_month WHERE c = ? AND ym >= ? GROUP BY a, b ORDER BY rev DESC LIMIT 25', id, from);
     out.airports = await all('SELECT apt, sum(n) n, sum(nf) nf, sum(rev) rev FROM airport_carrier_month WHERE c = ? AND ym >= ? GROUP BY apt ORDER BY n DESC LIMIT 15', id, from);
     out.lf = await lf('c:' + id);
   }
